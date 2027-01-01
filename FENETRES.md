@@ -17,6 +17,16 @@ Le [Trio](reference/trio-finitions.png) donne la disposition initiale et le [sta
 
 Quand Alt + D ouvre déjà une consultation en lecture seule, conserver cette commande et proposer Alt + Maj + D pour la fenêtre interactive. La flèche sortante sert à détacher, les rectangles superposés à réunir, le rectangle divisé à répartir. Afficher un nom accessible sur les boutons reconstruits.
 
+## Ordre des onglets et maintien des volets
+
+Dans le moteur Rust `Espace`, une fenêtre détachée conserve sa place dans l’ordre des onglets. **Tout réunir** et le masquage rétablissent cet ordre, même si les fenêtres sont parties dans un autre ordre. Un rattachement par glissement utilise la position choisie parmi les onglets visibles, en respectant les épingles.
+
+Par exemple, dans le Trio Inventaire, Fiche et Dépôt, fermer ou détacher l’onglet Suivi laisse les trois volets en place. **Annuler** reste disponible si la disposition précédente ne contient pas Suivi. Une disposition qui le contenait est oubliée pour éviter de rouvrir ou de dupliquer la vue.
+
+Si plusieurs volets sont affichés, `Geste::Rattacher` remet l’onglet dans la barre et conserve le volet actif. En vue simple, l’onglet rattaché redevient actif. L’hôte peut demander explicitement `Geste::Ouvrir` pour afficher l’onglet revenu à la place de la mosaïque.
+
+Les [tests du moteur](tests/contrat.rs) contrôlent ces règles. L’atelier WebAssembly gère ses fenêtres avec le navigateur. Dans chaque application Windows, vérifier aussi le retour du clavier, du filtre et de la saisie après une fermeture système.
+
 ## Exemple d’intégration de WAPTEXT
 
 La [révision de travail cab590c](https://github.com/M4D135/WAPTEXT/tree/cab590c03adcc728a17995cc8c4ac83035a829f2) est indépendante des archives de la série 3.5. Le modèle reste utilisable sans ces sources.

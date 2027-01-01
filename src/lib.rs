@@ -124,7 +124,9 @@ pub enum Refus {
 
 pub struct Espace {
     sections: Vec<Section>,
+    // L'ordre inclut les fenêtres détachées. La barre n'affiche que les onglets attachés.
     ordre: Vec<Id>,
+    barre: Vec<Id>,
     epingles: Vec<Id>,
     fenetres: Vec<Id>,
     actif: Id,
@@ -146,6 +148,7 @@ impl Espace {
         }
         Ok(Self {
             sections: sections.to_vec(),
+            barre: ordre.clone(),
             ordre,
             epingles: vec![actif],
             fenetres: vec![],
@@ -160,7 +163,7 @@ impl Espace {
         self.actif
     }
     pub fn onglets(&self) -> &[Id] {
-        &self.ordre
+        &self.barre
     }
     pub fn fenetres(&self) -> &[Id] {
         &self.fenetres
@@ -188,31 +191,57 @@ impl Espace {
         }
     }
     fn rassembler(&mut self) {
-        self.ordre.append(&mut self.fenetres);
-        self.trier();
+        self.fenetres.clear();
+        self.actualiser_barre();
         self.plan = Plan::seul(self.actif);
     }
-    fn trier(&mut self) {
-        self.ordre.sort_by_key(|id| !self.epingles.contains(id))
+    fn actualiser_barre(&mut self) {
+        self.ordre.sort_by_key(|id| !self.epingles.contains(id));
+        self.barre.clone_from(&self.ordre);
+        self.barre.retain(|id| !self.fenetres.contains(id));
+    }
+    fn inserer(&mut self, id: Id, index: usize) {
+        // Repérer la destination dans l'ordre complet avant de déplacer le titre.
+        // Au rattachement, l'onglet est déjà sorti de la liste des fenêtres.
+        let index = index.min(self.ordre.len() - self.fenetres.len() - 1);
+        let cible = self
+            .ordre
+            .iter()
+            .enumerate()
+            .filter(|(_, k)| !self.fenetres.contains(k))
+            .nth(index)
+            .map_or(self.ordre.len() - 1, |(i, _)| i);
+        self.ordre.retain(|&k| k != id);
+        self.ordre.insert(cible, id);
+        self.actualiser_barre();
     }
     fn verifier(&self, id: Id) -> Result<(), Refus> {
-        if self.ordre.contains(&id) {
+        if self.barre.contains(&id) {
             Ok(())
         } else {
             Err(Refus::Inconnue)
         }
     }
-    fn retirer(&mut self, id: Id) -> Result<(), Refus> {
+    fn retirer(&mut self, id: Id, detacher: bool) -> Result<(), Refus> {
         self.verifier(id)?;
-        if self.ordre.len() < 2 {
+        if self.barre.len() < 2 {
             return Err(Refus::Derniere);
         }
-        self.ordre.retain(|i| *i != id);
-        if self.actif == id {
-            self.actif = self.ordre[0];
+        if detacher {
+            self.fenetres.push(id);
+        } else {
+            self.ordre.retain(|&k| k != id);
         }
-        self.plan = Plan::seul(self.actif);
-        self.avant = None;
+        self.actualiser_barre();
+        if self.actif == id {
+            self.actif = self.barre[0];
+        }
+        if self.plan.vues.contains(&id) {
+            self.plan = Plan::seul(self.actif);
+            self.avant = None;
+        } else if self.avant.as_ref().is_some_and(|p| p.vues.contains(&id)) {
+            self.avant = None;
+        }
         Ok(())
     }
     fn calcul(&self, forme: Disposition) -> Result<Plan, Refus> {
@@ -224,7 +253,7 @@ impl Espace {
         }
         let vues =
             std::iter::once(self.actif)
-                .chain(self.ordre.iter().copied().filter(|&id| {
+                .chain(self.barre.iter().copied().filter(|&id| {
                     id != self.actif && self.section(id).is_some_and(|s| !s.sensible)
                 }))
                 .take(forme.nombre())
@@ -247,7 +276,8 @@ impl Espace {
                     return Err(Refus::Indisponible);
                 }
                 if !self.ordre.contains(&id) {
-                    self.ordre.push(id)
+                    self.ordre.push(id);
+                    self.actualiser_barre()
                 }
                 if !self.plan.vues.contains(&id) {
                     self.plan = Plan::seul(id);
@@ -262,37 +292,35 @@ impl Espace {
                 } else {
                     self.epingles.push(id)
                 }
-                self.trier()
+                self.actualiser_barre()
             }
             Fermer(id) => {
                 if self.epingle(id) {
                     return Err(Refus::Protegee);
                 }
-                self.retirer(id)?
+                self.retirer(id, false)?
             }
             Inserer(id, index) => {
                 self.verifier(id)?;
-                self.ordre.retain(|i| *i != id);
-                self.ordre.insert(index.min(self.ordre.len()), id);
-                self.trier()
+                self.inserer(id, index)
             }
             Detacher(id) => {
                 if self.section(id).ok_or(Refus::Inconnue)?.sensible {
                     return Err(Refus::Protegee);
                 }
-                self.retirer(id)?;
-                self.fenetres.push(id)
+                self.retirer(id, true)?
             }
             Rattacher(id, index) => {
                 if !self.fenetres.contains(&id) {
                     return Err(Refus::Inconnue);
                 }
                 self.fenetres.retain(|i| *i != id);
-                self.ordre.insert(index.min(self.ordre.len()), id);
-                self.trier();
-                self.actif = id;
-                self.plan = Plan::seul(id);
-                self.avant = None;
+                self.inserer(id, index);
+                if self.plan.forme == Disposition::Seule {
+                    self.actif = id;
+                    self.plan = Plan::seul(id);
+                    self.avant = None;
+                }
             }
             Repartir(forme) => {
                 let plan = self.calcul(forme)?;

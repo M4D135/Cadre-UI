@@ -111,3 +111,158 @@ fn selection_stable_et_plage_sur_le_tri_visible() {
     t.choisir(&[7, 9], 2, true, false);
     assert_eq!(t.coches.len(), 3);
 }
+
+#[test]
+fn retour_groupe_aux_places_d_origine() {
+    for masquer in [false, true] {
+        let mut w = Espace::new(P).unwrap();
+        w.appliquer(Epingler("d")).unwrap();
+        w.appliquer(Inserer("c", 2)).unwrap();
+        let initial = w.onglets().to_vec();
+        assert_eq!(initial, ["a", "d", "c", "b", "x"]);
+        for id in ["b", "a", "c"] {
+            w.appliquer(Detacher(id)).unwrap();
+        }
+        assert_eq!(w.onglets(), ["d", "x"]);
+        assert_eq!(w.fenetres(), ["b", "a", "c"]);
+        if masquer {
+            w.masquer(true);
+            w.masquer(false);
+        } else {
+            w.appliquer(Reunir).unwrap();
+        }
+        assert_eq!(w.onglets(), initial);
+        assert!(w.fenetres().is_empty());
+        assert_eq!(w.actif(), "d");
+    }
+}
+
+#[test]
+fn retirer_un_onglet_hors_du_trio_preserve_le_travail_en_cours() {
+    for geste in [Fermer("d"), Detacher("d")] {
+        let mut w = Espace::new(P).unwrap();
+        w.appliquer(Repartir(D::Gauche)).unwrap();
+        w.appliquer(Repartir(D::Trio)).unwrap();
+        w.appliquer(Ouvrir("b")).unwrap();
+        w.appliquer(geste).unwrap();
+        assert_eq!(w.disposition(), D::Trio);
+        assert_eq!(w.volets(), ["a", "b", "c"]);
+        assert_eq!(w.actif(), "b");
+        w.appliquer(Annuler).unwrap();
+        assert_eq!(w.volets(), ["a", "b"]);
+    }
+}
+
+#[test]
+fn annuler_ne_ressuscite_pas_un_onglet_retire() {
+    for geste in [Fermer("c"), Detacher("c")] {
+        let mut w = Espace::new(P).unwrap();
+        w.appliquer(Repartir(D::Trio)).unwrap();
+        w.appliquer(Repartir(D::Gauche)).unwrap();
+        w.appliquer(geste).unwrap();
+        assert_eq!(w.volets(), ["a", "b"]);
+        assert_eq!(w.appliquer(Annuler), Err(Refus::Indisponible));
+        assert_eq!(w.volets(), ["a", "b"]);
+    }
+}
+
+#[test]
+fn retour_groupe_respecte_les_modifications_de_la_barre() {
+    let mut w = Espace::new(P).unwrap();
+    w.appliquer(Detacher("b")).unwrap();
+    w.appliquer(Detacher("c")).unwrap();
+    w.appliquer(Fermer("d")).unwrap();
+    w.appliquer(Rattacher("c", 2)).unwrap();
+    assert_eq!(w.onglets(), ["a", "x", "c"]);
+    w.appliquer(Reunir).unwrap();
+    assert_eq!(w.onglets(), ["a", "b", "x", "c"]);
+    assert_eq!(w.actif(), "c");
+    assert!(w.fenetres().is_empty());
+}
+
+#[test]
+fn retour_groupe_dans_tous_les_ordres_de_detachement() {
+    fn verifier(sorties: &[cadre_ui::Id], plan: D, epingles: u8, masquer: bool) {
+        let mut w = Espace::new(P).unwrap();
+        for (i, section) in P[..4].iter().enumerate() {
+            if w.epingle(section.id) != (epingles & (1 << i) != 0) {
+                w.appliquer(Epingler(section.id)).unwrap();
+            }
+        }
+        w.appliquer(Inserer("c", 0)).unwrap();
+        w.appliquer(Repartir(plan)).unwrap();
+        let initial = w.onglets().to_vec();
+        for &id in sorties.iter() {
+            w.appliquer(Detacher(id)).unwrap();
+            assert!(w.volets().contains(&w.actif()));
+            assert!(w.volets().iter().all(|k| w.onglets().contains(k)));
+        }
+        assert_eq!(w.fenetres(), sorties);
+        let actif = w.actif();
+        if masquer {
+            w.masquer(true);
+            w.masquer(false);
+        } else {
+            w.appliquer(Reunir).unwrap();
+        }
+        assert_eq!(
+            w.onglets(),
+            initial,
+            "{sorties:?}, {plan:?}, {epingles}, {masquer}"
+        );
+        assert!(w.fenetres().is_empty());
+        assert_eq!(w.volets(), [actif]);
+        assert_eq!(w.actif(), actif);
+    }
+    // Les quatre vues ordinaires peuvent sortir. La vue sensible reste attachée.
+    fn parcourir(sorties: &mut Vec<cadre_ui::Id>) {
+        for s in &P[..4] {
+            if sorties.contains(&s.id) {
+                continue;
+            }
+            sorties.push(s.id);
+            for (plan, _) in D::MENU {
+                for epingles in 0..16 {
+                    for masquer in [false, true] {
+                        verifier(sorties, plan, epingles, masquer);
+                    }
+                }
+            }
+            parcourir(sorties);
+            sorties.pop();
+        }
+    }
+    parcourir(&mut Vec::new());
+}
+
+#[test]
+fn retour_individuel_dans_une_barre_avec_epingles() {
+    let mut w = Espace::new(P).unwrap();
+    w.appliquer(Epingler("d")).unwrap();
+    w.appliquer(Repartir(D::Gauche)).unwrap();
+    w.appliquer(Repartir(D::Trio)).unwrap();
+    w.appliquer(Ouvrir("b")).unwrap();
+    w.appliquer(Detacher("c")).unwrap();
+    w.appliquer(Rattacher("c", 0)).unwrap();
+    assert_eq!(w.onglets(), ["a", "d", "c", "b", "x"]);
+    assert_eq!(w.volets(), ["a", "d", "b"]);
+    assert_eq!(w.actif(), "b");
+    assert!(!w.epingle("c"));
+    w.appliquer(Annuler).unwrap();
+    assert_eq!(w.volets(), ["a", "d"]);
+}
+
+#[test]
+fn deplacements_a_travers_les_onglets_detaches() {
+    let mut w = Espace::new(P).unwrap();
+    w.appliquer(Detacher("c")).unwrap();
+    w.appliquer(Inserer("b", 2)).unwrap();
+    assert_eq!(w.onglets(), ["a", "d", "b", "x"]);
+    w.appliquer(Inserer("x", 1)).unwrap();
+    assert_eq!(w.onglets(), ["a", "x", "d", "b"]);
+    w.appliquer(Detacher("d")).unwrap();
+    w.appliquer(Rattacher("c", usize::MAX)).unwrap();
+    assert_eq!(w.onglets(), ["a", "x", "b", "c"]);
+    w.appliquer(Reunir).unwrap();
+    assert_eq!(w.onglets(), ["a", "x", "d", "b", "c"]);
+}
