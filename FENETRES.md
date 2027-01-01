@@ -1,0 +1,41 @@
+# Onglets et fenêtres Windows
+
+Le [Trio](reference/trio-finitions.png) donne la disposition initiale et le [standard](STANDARD.md) décrit les gestes communs. Cette fiche relie le démonstrateur Rust aux sources publiques de WAPTEXT. Chaque application possède son propre contrôleur. Aucun compte de test ni profil machine n’est requis pour consulter les sources.
+
+## Ce que voit l’utilisateur
+
+| Geste | Résultat attendu |
+| --- | --- |
+| Glisser le titre de 7 pixels dans la barre | La barre indique le point d’insertion. Échap abandonne le geste. |
+| Glisser au bord de la zone de travail | Prévisualiser le côté et la taille. La section peut rejoindre une mosaïque. |
+| Sortir le titre de la fenêtre | Détacher une section visitée et autorisée. Conserver la saisie et la sélection. |
+| Utiliser le menu de l’onglet ou Répartir | Retrouver la commande de détachement sans exiger la souris. |
+| Déplacer le titre détaché au-dessus de la barre | Réinsérer l’onglet au repère. |
+| Fermer la fenêtre ou choisir Rattacher | Retrouver les contrôles d’origine, y compris les filtres locaux. |
+| Alt + R ou Tout réunir | Rappeler les sections et quitter la mosaïque. |
+| Alt + Espace sous Windows | Placer le cadre sur son écran, en tenant compte de la barre des tâches et des dimensions minimales. |
+
+Quand Alt + D ouvre déjà une consultation en lecture seule, conserver cette commande et proposer Alt + Maj + D pour la fenêtre interactive. La flèche sortante sert à détacher, les rectangles superposés à réunir, le rectangle divisé à répartir. Afficher un nom accessible sur les boutons reconstruits.
+
+## Exemple d’intégration de WAPTEXT
+
+La [révision de travail f349eda](https://github.com/M4D135/WAPTEXT/tree/f349eda3e1058b6536879680b8e1ece9e4aa8f21) est indépendante des archives de la série 3.5. Le modèle reste utilisable sans ces sources.
+
+- Le [contrôleur Rust](https://github.com/M4D135/WAPTEXT/blob/f349eda3e1058b6536879680b8e1ece9e4aa8f21/Rust/src/controller/seconde.rs) filtre les identifiants locaux et invalide les demandes de l’ancienne session. L’autorisation du pilote distant reste distincte.
+- L’[hôte Win32](https://github.com/M4D135/WAPTEXT/blob/f349eda3e1058b6536879680b8e1ece9e4aa8f21/Rust/src/window/onglets.rs) permet uniquement une fenêtre vide nommée, demandée par un geste de l’utilisateur depuis le document de confiance. Il refuse les navigations externes, les sous-fenêtres en cascade et tout second pont métier.
+- Le [placement](https://github.com/M4D135/WAPTEXT/blob/f349eda3e1058b6536879680b8e1ece9e4aa8f21/Rust/src/window/placement.rs) utilise la zone de travail de l’écran courant. Les deux parties d’un partage se rejoignent même avec un nombre impair de pixels.
+- L’[adaptateur de la page](https://github.com/M4D135/WAPTEXT/blob/f349eda3e1058b6536879680b8e1ece9e4aa8f21/Rust/interface/bureau.js) déplace le nœud de la section et garde son emplacement. Une vue sensible est seule. Le changement de section la rappelle. Le masquage, une confirmation ou la perte de droits réunissent les vues selon les règles de la console.
+
+## Vérifier une adaptation
+
+1. Rejouer le [test des onglets](https://github.com/M4D135/WAPTEXT/blob/f349eda3e1058b6536879680b8e1ece9e4aa8f21/Tests/test-onglets-fenetres.js) sur un jeu synthétique adapté au produit. Comparer les contrôles avant et après le retour, puis les appels émis pendant le geste.
+2. Essayer aussi une section interdite, un masquage pendant l’ouverture, une fenêtre bloquée et un changement d’identité. Aucune action ne doit être rejouée automatiquement.
+3. Vérifier la réouverture du menu au clavier avec les technologies d’assistance. Après une première ouverture, le contrôle peut être exposé comme un menu replié à développer.
+4. Sur le poste cible, contrôler les écrans de DPI différents, les débordements, le lecteur d’écran, la fermeture système, le retour à l’index choisi et la restauration des préférences.
+5. Conserver séparément les résultats du navigateur, ceux de l’hôte natif, la révision du produit et celle du banc. Une vérification du cadre ne valide pas les opérations métier qu’il contient.
+
+## Vérification de référence
+
+Le [banc Windows](https://github.com/M4D135/WAPTEXT/actions/runs/53138442881) ajoute une instrumentation de test à la révision de travail. [Le scénario Rust](https://github.com/M4D135/WAPTEXT/blob/928ae5c176a09f90feec81e8f00c2999042be56e/Rust/src/controller/relais/portable/bureau.rs) utilise les contrôles d’accessibilité et un inventaire fictif. Il vérifie le premier plan, la sélection d’une fiche, le détachement de l’inventaire et les treize placements, puis récupère le filtre après rattachement et après fermeture système. Il actionne « Répartir » avec Invoke à la première ouverture et Expand lorsque le menu est replié.
+
+Les 39 sections ont été ouvertes séparément dans Chromium sur données fictives. Quinze peuvent cohabiter avec d’autres sections détachées. Les autres reviennent au changement de section. Le banc Windows a manipulé l’inventaire. La coexistence de plusieurs écrans physiques à différentes échelles reste à tester sur matériel.
