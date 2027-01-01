@@ -326,6 +326,12 @@ impl Atelier {
             return;
         };
         let (x, y) = position(&b);
+        if b.id() == "machineViewsMore" {
+            let ouvert = attr(&b, "aria-expanded") == "true";
+            def(&b, "aria-expanded", if ouvert { "false" } else { "true" });
+            raccourcis();
+            return;
+        }
         if let Some(t) = proche(&n, ".dk-tab .dk-small") {
             let id = cle(&t.parent_element().unwrap());
             return self.menu("tab", &id, x, y);

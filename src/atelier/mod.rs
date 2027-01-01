@@ -55,6 +55,41 @@ fn css(n: &El, k: &str, v: &str) {
 fn msg(s: &str) {
     el("#status").set_text_content(Some(s))
 }
+// Le gabarit contient aussi les raccourcis repliés. Seule la rangée qui tient
+// dans le volet reste ouverte. Aucune information du parc n'est demandée.
+fn raccourcis() {
+    let Some(plus) = tous("#machineViewsMore").pop() else {
+        return;
+    };
+    let liste = tous("#machineChips .pc-chip");
+    let ouvert = attr(&plus, "aria-expanded") == "true";
+    for item in &liste {
+        bascule(item, "hidden", false);
+    }
+    let top = el("#machineChips").get_bounding_client_rect().top();
+    let visibles = liste
+        .iter()
+        .take_while(|item| item.get_bounding_client_rect().top() < top + 1.)
+        .count();
+    let reste = liste.len() - visibles;
+    if !ouvert {
+        for item in &liste[visibles..] {
+            bascule(item, "hidden", true);
+        }
+    }
+    let (nom, label) = if ouvert {
+        ("Réduire les raccourcis".to_owned(), "Moins".to_owned())
+    } else {
+        (
+            format!("Afficher les {reste} autres raccourcis"),
+            format!("+ {reste}"),
+        )
+    };
+    bascule(&plus, "hidden", reste == 0 && !ouvert);
+    def(&plus, "aria-label", &nom);
+    def(&plus, "title", &nom);
+    el("#machineViewsMore span").set_text_content(Some(&label));
+}
 fn creer(tag: &str, classe: &str) -> El {
     let e = doc().create_element(tag).unwrap();
     e.set_class_name(classe);
@@ -529,6 +564,9 @@ impl Atelier {
         if cases.iter().any(|r| r.top() > 0.) {
             let start = if disp == Disposition::Trio { x } else { 0. };
             sep("y", start, y, 1. - start, 0.)
+        }
+        if ids.iter().any(|id| id == "Postes") {
+            raccourcis();
         }
     }
 }
