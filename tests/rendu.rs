@@ -91,3 +91,19 @@ fn donnees_de_demonstration_et_structure_conservees() {
     assert!(include_str!("../examples/trio/menus.html").contains("Répartir"));
     assert!(include_str!("../examples/trio/onglets.html").contains("Inventaire"));
 }
+
+#[test]
+fn references_du_trio_fournies_et_verifiables() {
+    use sha2::{Digest, Sha256};
+    let liste = include_str!("../reference/SHA256.txt");
+    for fichier in [REFERENCE, FINITIONS, SOMBRE] {
+        let image = std::fs::read(fichier).unwrap();
+        let nom = fichier.strip_prefix("reference/").unwrap();
+        let attendu = format!("{:x}  {}", Sha256::digest(&image), nom);
+        assert!(liste.lines().any(|ligne| ligne == attendu), "{nom}");
+        let png = png::Decoder::new(std::io::Cursor::new(image))
+            .read_info()
+            .unwrap();
+        assert_eq!(png.info().size(), (1920, 1080), "{nom}");
+    }
+}

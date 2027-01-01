@@ -5,6 +5,8 @@ use std::fmt::Write as _;
 
 pub const STYLE: &str = include_str!("../style/cadre.css");
 pub const REFERENCE: &str = "reference/apres-07-trio.png";
+pub const FINITIONS: &str = "reference/trio-finitions.png";
+pub const SOMBRE: &str = "reference/trio-sombre.png";
 
 /// Seuls les gabarits compilés entrent comme balisage. Les données restent du texte.
 #[derive(Clone, Default)]

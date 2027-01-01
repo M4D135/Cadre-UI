@@ -1,8 +1,16 @@
 # Contrat d’interface
 
-## Référence de structure et prochaine étape graphique
+## Disposition et finition du Trio
 
-Décision du 1er janvier 2027. GLPI Pilot prépare le rendu dont WAPTEXT et Relais s’inspireront lorsqu’il sera terminé. Attendre les sources et captures vérifiées sur grand et petit écran. Préserver la structure du Trio et ses gestes. Les mesures et couleurs ci-dessous décrivent le rendu WAPTEXT de départ.
+Décision du 1er janvier 2027. [GLPI Pilot `94cef062`](https://github.com/M4D135/GLPI-Pilot/commit/94cef062a299933fcb60ab0faf2906655c41c044) donne le traitement des surfaces, des titres, des actions et des grilles. Le [Trio clair](reference/trio-finitions.png) et le [Trio sombre](reference/trio-sombre.png) montrent son application aux mêmes postes fictifs. L’original ci-dessous fixe les dimensions. Les gestes et les tracés de fenêtres restent communs.
+
+### Repères pour intégrer un produit
+
+- Garder le bandeau commun et l’identité du produit. Le filet sous le bandeau passe du bleu à l’indigo puis au turquoise. Un état de connexion ou une opération dangereuse conserve sa couleur fonctionnelle.
+- Dans la navigation, colorer le fond de chaque pictogramme selon son espace. Renforcer le pictogramme actif par un fond bleu et indigo et un filet latéral. Une icône seule garde un nom accessible.
+- Utiliser la couleur de la section sur son icône de volet même après permutation. Le tableau principal est bleu, la fiche violette et le tableau complémentaire vert. Le cadre actif reste visible au clavier. Une ligne courante et les cases cochées sont indépendantes.
+- Distinguer une action principale par un fond bleu et indigo et garder les actions secondaires sur fond neutre. Réserver les effets de relief aux cartes, aux actions principales et à la sélection. Vérifier les thèmes clair, sombre, à contraste renforcé et les couleurs système imposées.
+- Sur [petit écran](reference/trio-900.png), compacter les commandes en fonction de la largeur du volet. Le tableau reste consultable et les commandes gardent leur accès au clavier. Tout réglage local doit pouvoir revenir à l’organisation de référence.
 
 [apres-07-trio.png](reference/apres-07-trio.png) · 1 920 × 1 080 px · taille réelle à 100 % · thème clair. Empreinte SHA-256 `d9149557063416e3145eecff9b96d1952d40011c28a05a974cd334c2c37fea21`. Cette décision de David du 1er janvier 2027 remplace la vue simple à 65 lignes cochées. Celle-ci reste un cas de test de sélection.
 

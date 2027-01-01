@@ -1,10 +1,10 @@
 # Cadre UI
 
-**GLPI Pilot est l’application de référence pour la prochaine étape graphique.** Attendre sa révision finalisée et ses captures vérifiées avant d’adapter l’aspect de WAPTEXT et de Relais. Chaque application garde ses fonctions et sa terminologie. Voir le [guide d’intégration](INTEGRATION.md#glpi-pilot-waptext-et-relais).
+**Le Trio de WAPTEXT fixe la disposition.** La finition visuelle commune s’inspire de [GLPI Pilot `94cef062`](https://github.com/M4D135/GLPI-Pilot/commit/94cef062a299933fcb60ab0faf2906655c41c044). Chaque application garde ses fonctions et sa terminologie. Voir le [guide d’intégration](INTEGRATION.md#glpi-pilot-waptext-et-relais).
 
-Le [Trio WAPTEXT](reference/apres-07-trio.png) à 1 920 × 1 080 px fixe l’organisation, les interactions et les pictogrammes de fenêtre. La capture ci-dessous reste le témoin de départ.
+Le [Trio WAPTEXT](reference/apres-07-trio.png) à 1 920 × 1 080 px fixe l’organisation, les interactions et les pictogrammes de fenêtre. La capture ci-dessous présente la finition intégrée avec la même disposition. Voir aussi le [thème sombre](reference/trio-sombre.png), le [Trio à 1 366 px](reference/trio-1366.png) et la [fenêtre à 900 px](reference/trio-900.png).
 
-![Trio WAPTEXT avec inventaire à gauche, fiche du poste en haut à droite et dépôt privé en bas à droite](reference/apres-07-trio.png)
+![Trio WAPTEXT avec inventaire à gauche, fiche du poste en haut à droite et dépôt privé en bas à droite](reference/trio-finitions.png)
 
 La colonne de navigation de 214 px et le bandeau restent communs. Les menus et les onglets occupent deux lignes distinctes. Sous la barre de commandes, la liste prend la moitié gauche sur toute la hauteur. La fiche de la ligne active et le catalogue se partagent la moitié droite à parts égales. Chaque volet a son titre et une commande pour réunir les sections. Les deux lignes d’état restent hors des volets.
 

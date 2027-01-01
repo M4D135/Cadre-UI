@@ -1,6 +1,6 @@
 # Personnaliser le bureau Trio
 
-Le premier lancement montre le [Trio de référence](reference/apres-07-trio.png). Les changements sont locaux. **Affichage → Restaurer le Trio d’origine** remet les groupes, les colonnes, les volets, les onglets et le thème à leur place. Les trois sauvegardes restent disponibles.
+Le premier lancement montre le [Trio de référence](reference/trio-finitions.png). Les changements sont locaux. **Affichage → Restaurer le Trio d’origine** remet les groupes, les colonnes, les volets, les onglets et le thème à leur place. Les trois sauvegardes restent disponibles.
 
 ## Essayer la version interactive
 

@@ -1,6 +1,6 @@
 # Reprendre la nouvelle interface WAPTEXT
 
-Le [Trio](reference/apres-07-trio.png) est le point de comparaison visuelle de WAPTEXT, GLPI Pilot, Relais et des futurs logiciels. Les commandes et les permissions viennent du produit. Le code de rendu et de placement est en Rust. Les gabarits HTML et la feuille de style proviennent du rendu WAPTEXT sur le parc fictif.
+Le [Trio avec finitions](reference/trio-finitions.png) est le point de comparaison visuelle de WAPTEXT, GLPI Pilot, Relais et des futurs logiciels. Les commandes et les permissions viennent du produit. Le code de rendu et de placement est en Rust. Les gabarits HTML et la feuille de style proviennent du rendu WAPTEXT sur le parc fictif.
 
 ## Reproduire le bureau
 
@@ -42,7 +42,7 @@ Pour une distribution privée, figer le même commit dans les produits. Une appl
 
 ```sh
 (cd reference && shasum -a 256 -c SHA256.txt)
-cargo run --locked --example comparer -- reference/apres-07-trio.png essai.png
+cargo run --locked --example comparer -- reference/trio-finitions.png essai.png
 ```
 
 Le comparateur Rust décode les PNG, compare chaque pixel RVBA sans redimensionnement et renvoie le nombre de différences et le rectangle qui les contient. Le code de retour vaut 0 pour une égalité stricte, 1 si un pixel diffère et 2 si une image est illisible ou de taille incompatible. Conserver les mesures même en cas d’écart. Pour comparer une autre application, charger d’abord le jeu commun. Vérifier ensuite séparément les données, parcours, autorisations, fenêtres et états propres au produit.
@@ -55,4 +55,4 @@ Le [guide du bureau interactif](PERSONNALISATION.md) décrit les gestes, les rac
 
 Pour GLPI Pilot, conserver les qualités visuelles de l’ancienne interface GLPI dans l’organisation du Trio. Comparer les titres, le relief des panneaux, les icônes du produit, les couleurs des états et la lisibilité des actions sur le même ticket fictif. La reprise de l’ancienne interface GLPI concerne GLPI Pilot.
 
-Une fois la nouvelle interface de GLPI Pilot terminée et vérifiée, elle servira de référence visuelle pour les prochaines révisions de WAPTEXT et de Relais. Relever le commit et les captures finales de GLPI Pilot avant de modifier le rendu. Conserver les fonctionnalités WAPT, l’organisation du Trio, les onglets déplaçables, les volets, le détachement, les réglages et les contrôles d’accès. Comparer les écrans sur données fictives à taille et zoom identiques. La capture actuelle du Trio reste le témoin de départ. Chaque produit conserve son identité, ses termes métier, ses données et ses confirmations.
+La révision [GLPI Pilot `94cef062`](https://github.com/M4D135/GLPI-Pilot/commit/94cef062a299933fcb60ab0faf2906655c41c044) sert de référence pour WAPTEXT, Relais et les prochaines applications. La [feuille de style](style/cadre.css) contient les finitions du Trio, avec un thème sombre et un repli pour les couleurs imposées. Les captures de ce dépôt utilisent le banc fictif WAPTEXT. Le modèle fonctionne sans dépendance à GLPI Pilot. Conserver les fonctionnalités WAPT, l’organisation du Trio, les onglets déplaçables, les volets, le détachement, les réglages et les contrôles d’accès. Comparer les écrans sur données fictives à taille et zoom identiques. La [capture initiale](reference/apres-07-trio.png) reste le témoin de géométrie. Pour les comparaisons de rendu, utiliser les constantes Rust `FINITIONS` et `SOMBRE`. Chaque produit conserve son identité, ses termes métier, ses données et ses confirmations.
