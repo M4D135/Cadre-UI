@@ -1,0 +1,17 @@
+[package]
+name = "cadre-ui"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Bureau Rust commun aux consoles de gestion"
+repository = "https://github.com/M4D135/Cadre-UI"
+
+[dependencies]
+emath = "=0.31.1"
+
+[dev-dependencies]
+png = "=0.18.1"
+
+[profile.dev]
+debug = 0
+incremental = false

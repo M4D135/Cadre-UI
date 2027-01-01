@@ -1,0 +1,24 @@
+/* Position relative à la surface disponible, hors bandeaux. L’hôte peut
+   fournir ses mesures quand ses libellés entraînent des retours à la ligne. */
+body {
+  --cadre-gauche: calc(var(--side) + 5px);
+  --cadre-haut: 166px;
+  --cadre-bas: 77px;
+  --cadre-largeur: calc(100vw - var(--cadre-gauche) - 5px);
+  --cadre-hauteur: calc(100vh - var(--cadre-haut) - var(--cadre-bas));
+}
+#deskStage {
+  left: var(--cadre-gauche); top: var(--cadre-haut);
+  width: var(--cadre-largeur); height: var(--cadre-hauteur);
+}
+.dk-cell {
+  left: calc(100% * var(--x)); top: calc(100% * var(--y));
+  width: calc(100% * var(--w)); height: calc(100% * var(--h));
+}
+#main .page.dk-pane {
+  --dk-left: calc(var(--cadre-gauche) + var(--cadre-largeur) * var(--x) + 3px);
+  --dk-top: calc(var(--cadre-haut) + var(--cadre-hauteur) * var(--y) + 34px);
+  --dk-width: calc(var(--cadre-largeur) * var(--w) - 6px);
+  --dk-height: calc(var(--cadre-hauteur) * var(--h) - 37px);
+}
+#deskStage .dk-cover[data-survol] { outline: 1px solid var(--blue) }

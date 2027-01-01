@@ -4,7 +4,7 @@
 
 [apres-07-trio.png](reference/apres-07-trio.png) · 1 920 × 1 080 px · taille réelle à 100 % · thème clair. Empreinte SHA-256 `d9149557063416e3145eecff9b96d1952d40011c28a05a974cd334c2c37fea21`. Cette décision de David du 1er janvier 2027 remplace la vue simple à 65 lignes cochées. Celle-ci reste un cas de test de sélection.
 
-| Position | WAPTEXT | GLPI | Relais |
+| Position | WAPTEXT | GLPI Pilot | Relais |
 | --- | --- | --- | --- |
 | À gauche, pleine hauteur | Inventaire | Liste des tickets | Conversations |
 | En haut à droite | Fiche du poste actif | Fiche du ticket actif | Conversation active |
