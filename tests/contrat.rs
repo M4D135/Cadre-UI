@@ -183,7 +183,11 @@ fn retour_groupe_respecte_les_modifications_de_la_barre() {
 #[test]
 fn retour_groupe_dans_tous_les_ordres_de_detachement() {
     fn verifier(sorties: &[cadre_ui::Id], plan: D, epingles: u8, masquer: bool) {
-        let mut w = Espace::new(P).unwrap();
+        // Laisser une section ordinaire en dernier recours. Une section protégée
+        // déclenche un rappel automatique, vérifié séparément.
+        let mut sections = P.to_vec();
+        sections.insert(4, Section::new("e", "Aide", "Général"));
+        let mut w = Espace::new(&sections).unwrap();
         for (i, section) in P[..4].iter().enumerate() {
             if w.epingle(section.id) != (epingles & (1 << i) != 0) {
                 w.appliquer(Epingler(section.id)).unwrap();
@@ -265,4 +269,32 @@ fn deplacements_a_travers_les_onglets_detaches() {
     assert_eq!(w.onglets(), ["a", "x", "b", "c"]);
     w.appliquer(Reunir).unwrap();
     assert_eq!(w.onglets(), ["a", "x", "d", "b", "c"]);
+}
+
+#[test]
+fn ouvrir_un_acces_rappelle_les_fenetres_meme_par_repli() {
+    for repli in [false, true] {
+        let mut w = Espace::new(P).unwrap();
+        w.appliquer(Detacher("b")).unwrap();
+        if repli {
+            for id in ["c", "d", "a"] {
+                w.appliquer(Detacher(id)).unwrap();
+            }
+        } else {
+            w.appliquer(Ouvrir("x")).unwrap();
+        }
+        assert_eq!(w.volets(), ["x"]);
+        assert!(w.fenetres().is_empty());
+        assert_eq!(w.onglets(), ["a", "b", "c", "d", "x"]);
+        assert_eq!(w.appliquer(Detacher("b")), Err(Refus::Protegee));
+        assert_eq!(w.appliquer(Annuler), Err(Refus::Indisponible));
+    }
+}
+#[test]
+fn reunir_deux_fois_conserve_annulation() {
+    let mut w = Espace::new(P).unwrap();
+    for g in [Repartir(D::Trio), Reunir, Reunir, Annuler] {
+        w.appliquer(g).unwrap();
+    }
+    assert_eq!(w.volets(), ["a", "b", "c"]);
 }

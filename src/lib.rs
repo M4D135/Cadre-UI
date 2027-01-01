@@ -9,15 +9,15 @@ pub mod rendu;
 pub type Id = &'static str;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub struct Section {
-    pub id: Id,
+pub struct Section<K = Id> {
+    pub id: K,
     pub titre: &'static str,
     pub menu: &'static str,
     /// Une section sensible reste seule dans la fenêtre principale.
     pub sensible: bool,
 }
-impl Section {
-    pub const fn new(id: Id, titre: &'static str, menu: &'static str) -> Self {
+impl<'a> Section<&'a str> {
+    pub const fn new(id: &'a str, titre: &'static str, menu: &'static str) -> Self {
         Self {
             id,
             titre,
@@ -88,12 +88,12 @@ impl Disposition {
     }
 }
 #[derive(Clone, PartialEq, Debug)]
-struct Plan {
+struct Plan<K = Id> {
     forme: Disposition,
-    vues: Vec<Id>,
+    vues: Vec<K>,
 }
-impl Plan {
-    fn seul(id: Id) -> Self {
+impl<K> Plan<K> {
+    fn seul(id: K) -> Self {
         Self {
             forme: Disposition::Seule,
             vues: vec![id],
@@ -102,13 +102,13 @@ impl Plan {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Geste {
-    Ouvrir(Id),
-    Epingler(Id),
-    Fermer(Id),
-    Inserer(Id, usize),
-    Detacher(Id),
-    Rattacher(Id, usize),
+pub enum Geste<K = Id> {
+    Ouvrir(K),
+    Epingler(K),
+    Fermer(K),
+    Inserer(K, usize),
+    Detacher(K),
+    Rattacher(K, usize),
     Repartir(Disposition),
     Annuler,
     Reunir,
@@ -122,22 +122,22 @@ pub enum Refus {
     Indisponible,
 }
 
-pub struct Espace {
-    sections: Vec<Section>,
+pub struct Espace<K = Id> {
+    sections: Vec<Section<K>>,
     // L'ordre inclut les fenêtres détachées. La barre n'affiche que les onglets attachés.
-    ordre: Vec<Id>,
-    barre: Vec<Id>,
-    epingles: Vec<Id>,
-    fenetres: Vec<Id>,
-    actif: Id,
-    plan: Plan,
-    avant: Option<Plan>,
+    ordre: Vec<K>,
+    barre: Vec<K>,
+    epingles: Vec<K>,
+    fenetres: Vec<K>,
+    actif: K,
+    plan: Plan<K>,
+    avant: Option<Plan<K>>,
     verrou: bool,
     masque: bool,
 }
-impl Espace {
+impl<'a> Espace<&'a str> {
     /// Fournir exclusivement les sections autorisées pour cette session.
-    pub fn new(sections: &[Section]) -> Result<Self, Refus> {
+    pub fn new(sections: &[Section<&'a str>]) -> Result<Self, Refus> {
         let actif = sections.first().ok_or(Refus::Inconnue)?.id;
         let mut ordre = vec![];
         for s in sections {
@@ -159,25 +159,25 @@ impl Espace {
             masque: false,
         })
     }
-    pub fn actif(&self) -> Id {
+    pub fn actif(&self) -> &'a str {
         self.actif
     }
-    pub fn onglets(&self) -> &[Id] {
+    pub fn onglets(&self) -> &[&'a str] {
         &self.barre
     }
-    pub fn fenetres(&self) -> &[Id] {
+    pub fn fenetres(&self) -> &[&'a str] {
         &self.fenetres
     }
-    pub fn volets(&self) -> &[Id] {
+    pub fn volets(&self) -> &[&'a str] {
         &self.plan.vues
     }
     pub fn disposition(&self) -> Disposition {
         self.plan.forme
     }
-    pub fn section(&self, id: Id) -> Option<Section> {
+    pub fn section(&self, id: &'a str) -> Option<Section<&'a str>> {
         self.sections.iter().copied().find(|s| s.id == id)
     }
-    pub fn epingle(&self, id: Id) -> bool {
+    pub fn epingle(&self, id: &'a str) -> bool {
         self.epingles.contains(&id)
     }
     pub fn confirmation(&mut self, active: bool) {
@@ -200,7 +200,7 @@ impl Espace {
         self.barre.clone_from(&self.ordre);
         self.barre.retain(|id| !self.fenetres.contains(id));
     }
-    fn inserer(&mut self, id: Id, index: usize) {
+    fn inserer(&mut self, id: &'a str, index: usize) {
         // Repérer la destination dans l'ordre complet avant de déplacer le titre.
         // Au rattachement, l'onglet est déjà sorti de la liste des fenêtres.
         let index = index.min(self.ordre.len() - self.fenetres.len() - 1);
@@ -215,14 +215,14 @@ impl Espace {
         self.ordre.insert(cible, id);
         self.actualiser_barre();
     }
-    fn verifier(&self, id: Id) -> Result<(), Refus> {
+    fn verifier(&self, id: &'a str) -> Result<(), Refus> {
         if self.barre.contains(&id) {
             Ok(())
         } else {
             Err(Refus::Inconnue)
         }
     }
-    fn retirer(&mut self, id: Id, detacher: bool) -> Result<(), Refus> {
+    fn retirer(&mut self, id: &'a str, detacher: bool) -> Result<(), Refus> {
         self.verifier(id)?;
         if self.barre.len() < 2 {
             return Err(Refus::Derniere);
@@ -235,6 +235,10 @@ impl Espace {
         self.actualiser_barre();
         if self.actif == id {
             self.actif = self.barre[0];
+            if self.section(self.actif).is_some_and(|s| s.sensible) {
+                self.rassembler();
+                self.avant = None;
+            }
         }
         if self.plan.vues.contains(&id) {
             self.plan = Plan::seul(self.actif);
@@ -244,27 +248,42 @@ impl Espace {
         }
         Ok(())
     }
-    fn calcul(&self, forme: Disposition) -> Result<Plan, Refus> {
+    fn calcul(&self, forme: Disposition, priorite: &[&str]) -> Result<Plan<&'a str>, Refus> {
         if forme == Disposition::Seule {
             return Ok(Plan::seul(self.actif));
         }
         if self.section(self.actif).is_none_or(|s| s.sensible) {
             return Err(Refus::Protegee);
         }
-        let vues =
-            std::iter::once(self.actif)
-                .chain(self.barre.iter().copied().filter(|&id| {
-                    id != self.actif && self.section(id).is_some_and(|s| !s.sensible)
-                }))
-                .take(forme.nombre())
-                .collect::<Vec<_>>();
+        let mut autres: Vec<_> = self
+            .barre
+            .iter()
+            .copied()
+            .filter(|&id| id != self.actif && self.section(id).is_some_and(|s| !s.sensible))
+            .collect();
+        if !priorite.is_empty() {
+            autres.sort_by_key(|id| priorite.iter().position(|k| k == id).unwrap_or(usize::MAX));
+        }
+        let vues = std::iter::once(self.actif)
+            .chain(autres)
+            .take(forme.nombre())
+            .collect::<Vec<_>>();
         if vues.len() != forme.nombre() {
             return Err(Refus::Indisponible);
         }
         Ok(Plan { forme, vues })
     }
     /// Un seul chemin pour les gestes du clavier, des menus et du glisser-déposer.
-    pub fn appliquer(&mut self, g: Geste) -> Result<(), Refus> {
+    pub fn appliquer(&mut self, g: Geste<&'a str>) -> Result<(), Refus> {
+        self.appliquer_avec_ordre(g, &[])
+    }
+    /// Pour la répartition, les volets peuvent suivre un ordre distinct de la barre.
+    /// Les clés absentes, protégées, fermées ou détachées ne sont jamais ajoutées.
+    pub fn appliquer_avec_ordre(
+        &mut self,
+        g: Geste<&'a str>,
+        priorite: &[&str],
+    ) -> Result<(), Refus> {
         use Geste::*;
         if self.masque || self.verrou {
             return Err(Refus::Confirmation);
@@ -284,6 +303,10 @@ impl Espace {
                     self.avant = None
                 }
                 self.actif = id;
+                if self.section(id).is_some_and(|s| s.sensible) {
+                    self.rassembler();
+                    self.avant = None;
+                }
             }
             Epingler(id) => {
                 self.verifier(id)?;
@@ -305,7 +328,9 @@ impl Espace {
                 self.inserer(id, index)
             }
             Detacher(id) => {
-                if self.section(id).ok_or(Refus::Inconnue)?.sensible {
+                if self.section(id).ok_or(Refus::Inconnue)?.sensible
+                    || self.section(self.actif).is_some_and(|s| s.sensible)
+                {
                     return Err(Refus::Protegee);
                 }
                 self.retirer(id, true)?
@@ -323,7 +348,7 @@ impl Espace {
                 }
             }
             Repartir(forme) => {
-                let plan = self.calcul(forme)?;
+                let plan = self.calcul(forme, priorite)?;
                 if plan != self.plan {
                     self.avant = Some(std::mem::replace(&mut self.plan, plan))
                 }
@@ -335,7 +360,9 @@ impl Espace {
                 }
             }
             Reunir => {
-                self.avant = Some(self.plan.clone());
+                if self.plan.forme != Disposition::Seule {
+                    self.avant = Some(self.plan.clone());
+                }
                 self.rassembler();
             }
         }
@@ -347,4 +374,5 @@ mod tableau;
 pub use tableau::Tableau;
 #[cfg(all(feature = "atelier", target_arch = "wasm32"))]
 mod atelier;
+pub mod bureau;
 pub mod preferences;

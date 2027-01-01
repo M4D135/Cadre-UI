@@ -10,7 +10,7 @@ pub const SOMBRE: &str = "reference/trio-sombre.png";
 
 /// Seuls les gabarits compilés entrent comme balisage. Les données restent du texte.
 #[derive(Clone, Default)]
-pub struct Fragment(String);
+pub struct Fragment(pub(crate) String);
 impl Fragment {
     pub fn gabarit(html: &'static str) -> Self {
         Self(html.to_owned())

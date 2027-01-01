@@ -17,16 +17,14 @@
 #deskPopup .cadre-choix button{min-width:30px}
 #deskPopup button:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
 #deskPopup button[data-op="reset"]{border-top:1px solid var(--line);color:var(--blue)}
-.dk-pane#Accueil #fcResume{display:block!important}
-.dk-pane#Accueil #fcFile{display:none!important}
-body[data-compact] :is(#machineTable,#depotTable) :is(td,th){padding-block:2px!important;height:24px!important}
+body[data-compact] table[data-grille] :is(td,th){padding-block:2px!important;height:24px!important}
 body.cadre-fenetre{display:flex;flex-direction:column;gap:6px;padding:8px;overflow:auto;background:var(--wx-bg)}
 body.cadre-fenetre>button{align-self:flex-start;flex-shrink:0}
 body.cadre-fenetre>section{min-height:0;overflow:auto;flex:1}
 #deskStage:has(.dk-cell:only-of-type) .dk-cell{width:100%;height:100%}
 body>header,body>main,body>footer{grid-column:2}
 @media(max-width:1010px){[data-sep=nav]{display:none}}
-body[data-hauteur] :is(#machineTable,#depotTable) :is(td,th){height:var(--cadre-ligne)!important;padding-block:2px!important}
+body[data-hauteur] table[data-grille] :is(td,th){height:var(--cadre-ligne)!important;padding-block:2px!important}
 body.cadre-fenetre>button{max-width:calc(100% - 155px);text-wrap:nowrap;overflow:hidden}
 body.cadre-fenetre>section.dk-pane{display:block;position:relative;inset:auto;width:auto;height:auto}
 .cadre-disposition{position:absolute;top:8px;right:8px;z-index:90}

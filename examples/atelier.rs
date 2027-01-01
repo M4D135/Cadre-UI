@@ -1,17 +1,6 @@
-//! Assemble localement le rendu, le module Rust compilé et sa liaison générée.
+//! Adaptation du relevé WAPTEXT aux rôles du bureau commun.
 mod trio;
-use base64::{engine::general_purpose::STANDARD, Engine};
-use sha2::{Digest, Sha256};
-use std::fs;
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    wasm_bindgen_cli_support::Bindgen::new()
-        .input_path("target/wasm32-unknown-unknown/debug/cadre_ui.wasm")
-        .no_modules(true)?
-        .generate("target/liaison")?;
-    let wasm = STANDARD.encode(fs::read("target/liaison/cadre_ui_bg.wasm")?);
-    let liaison = fs::read_to_string("target/liaison/cadre_ui.js")?;
-    let init=format!("{liaison}\nwasm_bindgen.initSync({{module:Uint8Array.from(atob('{wasm}'),c=>c.charCodeAt(0))}});");
-    let sha = STANDARD.encode(Sha256::digest(init.as_bytes()));
     let mut vues = String::new();
     for (id, source) in [
         ("Applications", include_str!("vues/Applications.html")),
@@ -23,21 +12,51 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     ] {
         vues += &format!(r#"<section id="{id}" class="page dk-pane" hidden>{source}</section>"#);
     }
-    let html = trio::document()
-        .map_err(|_| "Jeu de démonstration incomplet")?
-        .replace(
-            "script-src 'none'",
-            &format!("script-src 'wasm-unsafe-eval' 'sha256-{sha}'"),
-        )
-        .replace(
-            "</style>",
-            &format!("\n{}</style>", include_str!("../style/atelier.css")),
-        )
+    let mut page=trio::document().map_err(|_|"Jeu de démonstration incomplet")?
         .replace("</main>", &format!("{vues}</main>"))
-        .replace(
-            "</body>",
-            &format!("<div data-sep=\"nav\" tabindex=\"0\" role=\"separator\" aria-label=\"Largeur de navigation\" aria-orientation=\"vertical\"></div><div data-sep=\"arbre\" tabindex=\"0\" role=\"separator\" aria-label=\"Hauteur de l’arborescence\" aria-orientation=\"horizontal\"></div><script>{init}</script></body>"),
-        );
-    print!("{html}");
+        .replace("</style>",".dk-pane#Accueil #fcResume{display:block!important}.dk-pane#Accueil #fcFile{display:none!important}</style>")
+        .replace("<body ",r#"<body data-produit="trio" data-survol-initial="Accueil" "#)
+        .replace("id=\"headExtra\"", r#"id="headExtra" data-complement"#)
+        .replace("id=\"headMore\"", r#"id="headMore" data-plus"#)
+        .replace("id=\"wideView\"", r#"id="wideView" data-elargir"#)
+        .replace("id=\"machineTable\"",r#"id="machineTable" data-grille="Inventaire""#)
+        .replace("id=\"depotTable\"",r#"id="depotTable" data-grille="Dépôt""#)
+        .replace("id=\"machineLayout\"",r#"id="machineLayout" data-colonnes="machineTable""#)
+        .replace("id=\"depotSetup\"",r#"id="depotSetup" data-colonnes="depotTable""#)
+        .replace("id=\"machineViewsMore\"",r#"id="machineViewsMore" data-deplier"#)
+        .replace("id=\"machineChips\"",r#"id="machineChips" data-raccourcis"#)
+        .replace("class=\"pc-chip\"",r#"class="pc-chip" data-raccourci"#)
+        .replace("data-family=\"Affichage\"",r#"data-family="Affichage" data-options"#);
+    for (nom, ids) in [
+        ("Parc", "Postes Accueil"),
+        ("Paquets", "Depot Applications"),
+        ("Déploiement", "Lots wads"),
+        ("Annuaire", "Annuaire"),
+        ("Suivi", "Operations"),
+        ("Serveur WAPT", "Requetes"),
+    ] {
+        for id in ids.split_whitespace() {
+            let cle = format!(r#"data-tab-id="{id}""#);
+            page = page.replace(&cle, &format!(r#"{cle} data-menu="{nom}""#));
+        }
+    }
+    for (nom, ids) in [
+        ("Serveur", "Postes Requetes Annuaire"),
+        ("Agent", "Accueil Operations wads"),
+        ("Paquets", "Depot Applications Lots"),
+        ("Outils", "Requetes Annuaire Operations"),
+        ("WAPTEXT", "Postes Accueil Depot"),
+    ] {
+        let cle = format!(r#"data-family="{nom}""#);
+        page = page.replace(&cle, &format!(r#"{cle} data-vues="{ids}""#));
+    }
+    page = page.replace(
+        "data-tab-id=\"Postes\"",
+        r#"data-tab-id="Postes" data-titre="Postes""#,
+    );
+    print!(
+        "{}",
+        cadre_ui::bureau::interactif(&page, "target/wasm32-unknown-unknown/debug/cadre_ui.wasm")?
+    );
     Ok(())
 }

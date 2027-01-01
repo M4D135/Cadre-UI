@@ -35,16 +35,15 @@ impl Atelier {
         let p = &self.p;
         match genre {
             "famille" => {
-                h += "<strong>Vues de démonstration</strong>";
-                let vues: &[&str] = match k {
-                    "Serveur" => &["Postes", "Requetes", "Annuaire"],
-                    "Agent" => &["Accueil", "Operations", "wads"],
-                    "Paquets" => &["Depot", "Applications", "Lots"],
-                    "Outils" => &["Requetes", "Annuaire", "Operations"],
-                    _ => &["Postes", "Accueil", "Depot"],
-                };
-                for id in vues {
-                    if let Some(i) = p.onglets.iter().position(|k| k == id) {
+                let ids = tous("[data-family]")
+                    .iter()
+                    .find(|e| attr(e, "data-family") == k)
+                    .and_then(|e| e.get_attribute("data-vues"));
+                for (i, id) in p.onglets.iter().enumerate() {
+                    if ids.as_ref().map_or_else(
+                        || attr(&tab(id), "data-menu") == k,
+                        |v| v.split_whitespace().any(|a| a == id),
+                    ) {
                         h += &bouton(&format!("ouvrir-{i}"), &titre(id))
                     }
                 }
@@ -170,8 +169,14 @@ impl Atelier {
                 h += &bouton("placer", "Répartir les volets…");
                 h += &bouton("onglets", "Onglets et fenêtres…");
                 h += &bouton("groupes", "Groupes de navigation…");
-                h += &bouton("inventaire", "Colonnes de l’inventaire…");
-                h += &bouton("depot", "Colonnes du dépôt…");
+                for (i, id) in self.r.colonnes.keys().enumerate() {
+                    if let Some(t) = doc().get_element_by_id(id) {
+                        h += &bouton(
+                            &format!("table-{i}"),
+                            &format!("Colonnes · {}", attr(&t, "data-grille")),
+                        );
+                    }
+                }
                 for (op, val, texte) in [
                     ("navigation", p.navigation, "Barre latérale"),
                     ("cote", p.droite, "Menu à droite"),
@@ -201,7 +206,14 @@ impl Atelier {
                     h += "</div>";
                 }
                 h += &bouton("annuler", "Annuler la dernière modification");
-                h += &bouton("reset", "Restaurer le Trio d’origine");
+                h += &bouton(
+                    "reset",
+                    if self.r.onglets.len() < 3 {
+                        "Restaurer le bureau d’origine"
+                    } else {
+                        "Restaurer le Trio d’origine"
+                    },
+                );
             }
         }
         n.set_inner_html(&h);
@@ -249,50 +261,42 @@ impl Atelier {
         );
         match op {
             "placer" | "affichage" | "onglets" | "groupes" => return self.menu(op, &k, x, y),
-            "inventaire" | "depot" => {
-                return self.menu(
-                    "colonnes",
-                    if op == "inventaire" {
-                        "machineTable"
-                    } else {
-                        "depotTable"
-                    },
-                    x,
-                    y,
-                )
+            "table" => {
+                if let Some(id) = self.r.colonnes.keys().nth(i).cloned() {
+                    self.menu("colonnes", &id, x, y)
+                }
+                return;
             }
             "plan" => {
-                p.disposition = i as u8;
-                p.separation = if i == 5 { 667 } else { 500 };
-                p.hauteur = 500;
-                deplacer(&mut p.volets, &self.actif, 0)
+                if let Some((d, _)) = Disposition::MENU.get(i) {
+                    self.agir(Geste::Repartir(*d));
+                }
+                return;
             }
             "seul" => {
-                p.disposition = 4;
-                self.actif = k.clone();
-                deplacer(&mut p.volets, &k, 0)
+                self.actif = k;
+                self.agir(Geste::Repartir(Disposition::Seule));
+                return;
             }
             "epingle" => {
-                if !p.epingles.remove(&k) {
-                    p.epingles.insert(k.clone());
-                }
+                self.agir(Geste::Epingler(&k));
+                return;
             }
             "gauche" | "droite" => {
-                let index = rang(&p.onglets, &k);
-                p.inserer(
+                let index = rang(&self.barre(), &k);
+                self.agir(Geste::Inserer(
                     &k,
                     if op == "gauche" {
                         index.saturating_sub(1)
                     } else {
-                        (index + 1).min(p.onglets.len() - 1)
+                        index + 1
                     },
-                )
+                ));
+                return;
             }
             "fermer" => {
-                if self.visibles().len() <= 1 {
-                    return msg("Gardez au moins un onglet dans la fenêtre.");
-                }
-                p.fermes.insert(k.clone());
+                self.agir(Geste::Fermer(&k));
+                return;
             }
             "detacher" => {
                 let id = if genre == "tab" {
@@ -315,11 +319,11 @@ impl Atelier {
                     n.set_scroll_left(0)
                 }
                 msg("Prêt.");
-                self.actif = "Postes".into();
+                self.actif = self.origine.volets[0].clone();
                 self.avant = Some(self.p.clone());
                 self.p = p;
                 self.afficher();
-                self.sauver(CLE);
+                self.sauver(&self.stockage);
                 return;
             }
             "ouvrir" => return self.activer(p.onglets[i].clone()),
@@ -328,15 +332,16 @@ impl Atelier {
                 if self.fenetres.contains_key(&id) {
                     return self.rattacher(&id, None);
                 }
-                if !p.fermes.remove(&id) {
-                    if p.epingles.contains(&id) {
-                        return msg("Désépinglez cet onglet avant de le fermer.");
-                    }
-                    if self.visibles().len() <= 1 {
-                        return msg("Gardez au moins un onglet.");
-                    }
-                    p.fermes.insert(id);
+                let g: Geste<&str> = if p.fermes.contains(&id) {
+                    Geste::Ouvrir(&id)
+                } else {
+                    Geste::Fermer(&id)
+                };
+                if self.agir(g) {
+                    self.menu(&genre, &k, x, y);
+                    el("#deskPopup").set_scroll_top(scroll)
                 }
+                return;
             }
             "groupe" | "monter" | "descendre" => {
                 let id = p.groupes[i].clone();
@@ -392,14 +397,14 @@ impl Atelier {
             }
             "sombre" => p.sombre = !p.sombre,
             "sauver" => {
-                return msg(if self.sauver(&format!("{CLE}.{i}")) {
+                return msg(if self.sauver(&format!("{}.{i}", self.stockage)) {
                     "Disposition enregistrée sur cet appareil."
                 } else {
                     "Stockage local indisponible."
                 })
             }
             "rappel" => {
-                let Some(v) = lire(&format!("{CLE}.{i}"), &self.r) else {
+                let Some(v) = lire(&format!("{}.{i}", self.stockage), &self.r) else {
                     return msg("Aucune disposition enregistrée à cet emplacement.");
                 };
                 self.tout_rattacher();
@@ -415,7 +420,8 @@ impl Atelier {
     }
     pub fn annuler(&mut self) {
         if let Some(p) = self.avant.take() {
-            self.appliquer(p)
+            self.appliquer(p);
+            self.avant = None;
         } else {
             msg("Aucune modification à annuler.")
         }

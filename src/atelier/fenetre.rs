@@ -100,7 +100,7 @@ pub(super) fn installer(body: &El, w: &Window, id: &str) {
             }
             "KeyM" if k.alt_key() => bascule(&d, "open", !d.has_attribute("open")),
             "KeyD" if k.alt_key() && k.shift_key() && !k.repeat() => app.rattacher(&id, None),
-            "KeyR" if k.alt_key() && !k.repeat() => app.tout_rattacher(),
+            "KeyR" if k.alt_key() && !k.repeat() => app.reunir(),
             _ => return,
         }
         k.prevent_default()

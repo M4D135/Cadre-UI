@@ -2,6 +2,8 @@
 
 Cadre UI est le socle commun de nos interfaces Windows. La bibliothèque Rust gère les onglets, les volets, le placement, la sélection et les préférences. Chaque application crée ses fenêtres natives et garde la maîtrise de sa session, de ses données, de ses droits et de ses commandes.
 
+**Pour un nouveau produit**, commencer par le [bureau commun](BUREAU.md). Les exemples [GLPI Pilot](examples/glpi.rs) et [Bibliothèque](examples/bibliotheque.rs) fournissent les sections et des données fictives. Cadre UI construit le reste de l’interface et utilise le même moteur de fenêtres que [l’atelier WAPTEXT](examples/atelier.rs).
+
 **Le Trio de WAPTEXT fixe la disposition.** La finition visuelle commune s’inspire de [GLPI Pilot `94cef062`](https://github.com/M4D135/GLPI-Pilot/commit/94cef062a299933fcb60ab0faf2906655c41c044). Chaque application garde ses fonctions et sa terminologie. Voir le [guide d’intégration](INTEGRATION.md#glpi-pilot-waptext-et-relais).
 
 Le [Trio WAPTEXT](reference/apres-07-trio.png) à 1 920 × 1 080 px fixe l’organisation, les interactions et les pictogrammes de fenêtre. La capture ci-dessous présente la finition intégrée avec la même disposition. Voir aussi le [thème sombre](reference/trio-sombre.png), le [Trio à 1 366 px](reference/trio-1366.png) et la [fenêtre à 900 px](reference/trio-900.png).

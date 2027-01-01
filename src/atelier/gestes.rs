@@ -32,7 +32,7 @@ fn insertion(x: i32, exclu: &str) -> (usize, f64) {
     let mut fin = 0.;
     let mut i = 0;
     for t in tous("#deskTabs [data-tab-id]") {
-        if cle(&t) == exclu {
+        if cle(&t) == exclu || t.has_attribute("hidden") {
             continue;
         }
         let r = t.get_bounding_client_rect();
@@ -91,10 +91,7 @@ impl Atelier {
             Cible::Tab(attr(&c, "data-tab-key"), proche(&c, "#deskStage").is_some())
         } else if let Some(c) = proche(&n, "[data-sep]") {
             Cible::Sep(attr(&c, "data-sep"))
-        } else if let Some(c) = proche(
-            &n,
-            "#machineTable th[data-column],#depotTable th[data-column]",
-        ) {
+        } else if let Some(c) = proche(&n, "table[data-grille] th[data-column]") {
             Cible::Col(
                 proche(&c, "table").unwrap().id(),
                 attr(&c, "data-column"),
@@ -182,24 +179,33 @@ impl Atelier {
                 let barre = el("#deskStrip").get_bounding_client_rect();
                 if (y as f64) >= barre.top() - 12. && (y as f64) <= barre.bottom() + 12. {
                     let (i, _) = insertion(x, &id);
-                    p.inserer(&id, i);
+                    self.agir(Geste::Inserer(&id, i));
                     if volet {
-                        p.disposition = 4;
-                        deplacer(&mut p.volets, &id, 0);
                         self.actif = id;
+                        self.agir(Geste::Repartir(Disposition::Seule));
                     }
+                    return;
                 } else if let Some(k) = bord(x, y) {
-                    p.disposition = k;
+                    deplacer(&mut p.volets, &self.actif, 0);
+                    let mut actif = id;
+                    let sorties: Vec<_> = self.fenetres.keys().map(String::as_str).collect();
+                    if p.geste(
+                        &mut actif,
+                        &sorties,
+                        Geste::Repartir(Disposition::MENU[k as usize].0),
+                    )
+                    .is_err()
+                    {
+                        return msg("Ouvrez une seconde section pour répartir les volets.");
+                    }
                     p.separation = 500;
                     p.hauteur = 500;
-                    deplacer(&mut p.volets, &self.actif, 0);
-                    deplacer(&mut p.volets, &id, 0);
-                    self.actif = id;
+                    self.actif = actif;
                 } else if let Some(c) = n.and_then(|n| proche(&n, ".dk-cell,.dk-pane")) {
                     let dest = if c.id().is_empty() {
                         attr(&c, "data-pane")
                     } else {
-                        c.id()
+                        c.get_attribute("data-vue").unwrap_or_else(|| c.id())
                     };
                     if let (Some(a), Some(b)) = (
                         p.volets.iter().position(|k| k == &id),
@@ -259,27 +265,14 @@ impl Atelier {
             let _ = w.focus();
             return;
         }
-        let mut p = self.p.clone();
-        p.fermes.remove(&id);
-        if !self
-            .visibles()
-            .iter()
-            .take(Disposition::MENU[p.disposition as usize].0.nombre())
-            .any(|k| *k == id)
-        {
-            let i = p
-                .volets
-                .iter()
-                .position(|k| *k == self.actif)
-                .unwrap_or_default();
-            let j = p.volets.iter().position(|k| *k == id).unwrap();
-            p.volets.swap(i, j);
+        self.agir(Geste::Ouvrir(&id));
+    }
+    fn replier(&self) {
+        if let Some(extra) = tous("[data-complement]").pop() {
+            bascule(&extra, "data-open", false)
         }
-        self.actif = id;
-        if self.p == p {
-            self.placer()
-        } else {
-            self.appliquer(p)
+        if let Some(b) = tous("[data-plus]").pop() {
+            def(&b, "aria-expanded", "false")
         }
     }
     fn clic(&mut self, ev: Event) {
@@ -289,6 +282,19 @@ impl Atelier {
             return;
         }
         let Some(n) = cible(&ev) else { return };
+        let corps = el("body");
+        if corps.has_attribute("data-bureau") && corps.client_width() <= 760 {
+            let ouvert = corps.has_attribute("data-tiroir");
+            if proche(&n, "#toggleNav").is_some() {
+                menus::fermer();
+                bascule(&corps, "data-tiroir", !ouvert);
+                return self.navigation();
+            }
+            if ouvert && (proche(&n, "aside").is_none() || proche(&n, "[data-go]").is_some()) {
+                bascule(&corps, "data-tiroir", false);
+                self.navigation();
+            }
+        }
         if let Some(b) = proche(&n, "[data-op]") {
             return self.commande(&attr(&b, "data-op"));
         }
@@ -309,24 +315,41 @@ impl Atelier {
         if proche(&n, "#deskTree").is_none() {
             bascule(&arbre, "data-open", false)
         }
-        let extra = el("#headExtra");
-        if proche(&n, "#headMore").is_some() {
+        if proche(&n, "[data-plus]").is_some() {
+            let extra = el("[data-complement]");
             let ouvert = !extra.has_attribute("data-open");
             bascule(&extra, "data-open", ouvert);
             def(
-                &el("#headMore"),
+                &el("[data-plus]"),
                 "aria-expanded",
                 if ouvert { "true" } else { "false" },
             );
             return;
         }
-        bascule(&extra, "data-open", false);
-        def(&el("#headMore"), "aria-expanded", "false");
+        self.replier();
         let Some(b) = proche(&n, "button") else {
             return;
         };
         let (x, y) = position(&b);
-        if b.id() == "machineViewsMore" {
+        if b.has_attribute("data-recherche") {
+            return self.rechercher();
+        }
+        if b.has_attribute("data-options") {
+            return self.menu("affichage", "", x, y);
+        }
+        if b.has_attribute("data-detacher") {
+            return self.detacher(&self.actif.clone(), 0, 0);
+        }
+        if b.has_attribute("data-reunir") {
+            return self.reunir();
+        }
+        if let Some(id) = b.get_attribute("data-colonnes") {
+            if self.r.colonnes.contains_key(&id) {
+                return self.menu("colonnes", &id, x, y);
+            }
+            return;
+        }
+        if b.has_attribute("data-deplier") {
             let ouvert = attr(&b, "aria-expanded") == "true";
             def(&b, "aria-expanded", if ouvert { "false" } else { "true" });
             raccourcis();
@@ -346,27 +369,22 @@ impl Atelier {
         match b.id().as_str() {
             "deskArrange" => return self.menu("placer", "", x - 220, y),
             "toggleNav" => p.navigation = !p.navigation,
-            "wideView" => {
+            _ if b.has_attribute("data-elargir") => {
+                let sorties: Vec<_> = self.fenetres.keys().map(String::as_str).collect();
+                if p.geste(
+                    &mut self.actif,
+                    &sorties,
+                    Geste::Repartir(Disposition::Seule),
+                )
+                .is_err()
+                {
+                    return;
+                }
                 p.navigation = false;
-                p.disposition = 4;
-                deplacer(&mut p.volets, &self.actif, 0);
             }
-            "openLots" => return self.activer("Lots".into()),
             "wxTheme" => p.sombre = !p.sombre,
-            "machineLayout" => return self.menu("colonnes", "machineTable", x, y),
-            "depotSetup" => return self.menu("colonnes", "depotTable", x, y),
             _ if b.has_attribute("data-family") => {
-                let famille = attr(&b, "data-family");
-                return self.menu(
-                    if famille == "Affichage" {
-                        "affichage"
-                    } else {
-                        "famille"
-                    },
-                    &famille,
-                    x,
-                    y,
-                );
+                return self.menu("famille", &attr(&b, "data-family"), x, y);
             }
             _ if b.class_list().contains("wx-disclosure") => {
                 let key = attr(&b, "aria-controls");
@@ -374,10 +392,7 @@ impl Atelier {
                     p.reduits.insert(key);
                 }
             }
-            _ if b.has_attribute("data-cadre") => {
-                p.disposition = 4;
-                deplacer(&mut p.volets, &self.actif, 0)
-            }
+            _ if b.has_attribute("data-cadre") => return self.reunir(),
             _ if proche(&b, "#deskStrip").is_some() => return self.menu("onglets", "", x, y),
             _ => {
                 return msg(
@@ -390,11 +405,25 @@ impl Atelier {
     fn touche(&mut self, ev: Event) {
         let e = ev.unchecked_into::<KeyboardEvent>();
         let key = e.key();
+        if e.ctrl_key()
+            && !e.alt_key()
+            && !e.is_composing()
+            && e.code() == "KeyK"
+            && el("body").has_attribute("data-collection")
+        {
+            e.prevent_default();
+            menus::fermer();
+            return self.rechercher();
+        }
         if key == "Escape" {
+            if el("body").has_attribute("data-tiroir") {
+                bascule(&el("body"), "data-tiroir", false);
+                self.navigation();
+                let _ = el("#toggleNav").unchecked_ref::<HtmlElement>().focus();
+            }
             self.drag = None;
             bascule(&el("#deskTree"), "data-open", false);
-            bascule(&el("#headExtra"), "data-open", false);
-            def(&el("#headMore"), "aria-expanded", "false");
+            self.replier();
             menus::fermer();
             nettoyer();
             return;
@@ -498,17 +527,18 @@ impl Atelier {
                     return;
                 };
                 let id = cle(&t);
-                let mut p = self.p.clone();
-                let i = p.onglets.iter().position(|k| *k == id).unwrap();
+                let barre = self.barre();
+                let Some(i) = barre.iter().position(|k| *k == id) else {
+                    return;
+                };
                 let dest = match key.as_str() {
                     "Home" => 0,
-                    "End" => p.onglets.len() - 1,
+                    "End" => barre.len() - 1,
                     "ArrowLeft" => i.saturating_sub(1),
                     _ => i + 1,
                 };
                 e.stop_propagation();
-                p.inserer(&id, dest.min(p.onglets.len() - 1));
-                self.appliquer(p);
+                self.agir(Geste::Inserer(&id, dest));
                 if let Some(h) = liste(&t, "button")
                     .first()
                     .and_then(|n| n.dyn_ref::<HtmlElement>())
@@ -518,13 +548,7 @@ impl Atelier {
             }
             _ => match e.code().as_str() {
                 "KeyM" => self.menu("placer", "", el("body").client_width() - 310, 95),
-                "KeyR" => {
-                    self.tout_rattacher();
-                    let mut p = self.p.clone();
-                    p.disposition = 4;
-                    deplacer(&mut p.volets, &self.actif, 0);
-                    self.appliquer(p)
-                }
+                "KeyR" if !e.repeat() => self.reunir(),
                 "KeyZ" => self.annuler(),
                 "KeyD" if !e.repeat() && !e.ctrl_key() && !e.meta_key() && !e.is_composing() => {
                     if doc().active_element().is_some_and(|n| {
@@ -600,7 +624,11 @@ impl Atelier {
         ajouter(&retour, &texte);
         ajouter(&body, &retour);
         fenetre::installer(&body, &w, id);
-        let pane = el(&format!("#{id}"));
+        if !self.agir(Geste::Detacher(id)) {
+            let _ = w.close();
+            return;
+        }
+        let pane = panneau(id);
         bascule(&pane, "hidden", false);
         bascule(&pane, "inert", false);
         ajouter(&body, &pane);
@@ -611,35 +639,43 @@ impl Atelier {
         ecouter(&w, "pagehide", move |a, _| a.rattacher(&k, None));
         self.fenetres.insert(id.to_owned(), w);
         bascule(&tab(id), "hidden", true);
-        let mut p = self.p.clone();
-        if self.visibles().len() < Disposition::MENU[p.disposition as usize].0.nombre() {
-            p.disposition = 4
-        }
-        self.p = p;
         self.afficher();
         if let Some(h) = retour.dyn_ref::<HtmlElement>() {
             let _ = h.focus();
         }
     }
     pub fn rattacher(&mut self, id: &str, index: Option<usize>) {
-        let Some(w) = self.fenetres.remove(id) else {
+        if !self.fenetres.contains_key(id) {
             return;
-        };
+        }
         let focus_libre = doc()
             .active_element()
             .is_none_or(|n| n.tag_name() == "BODY" || proche(&n, "#deskTabs").is_some());
+        let actif = self.actif.clone();
+        let rang = self
+            .p
+            .onglets
+            .iter()
+            .take_while(|k| *k != id)
+            .filter(|k| !self.p.fermes.contains(*k) && !self.fenetres.contains_key(*k))
+            .count();
+        if !self.agir(Geste::Rattacher(id, index.unwrap_or(rang))) {
+            return;
+        }
+        let Some(w) = self.fenetres.remove(id) else {
+            return;
+        };
         self.retour = None;
         if let Some(v) = self.contenus.remove(id) {
             ajouter(&el("#main .content"), &v)
         }
         let _ = w.close();
-        // Réactiver le volet revenu rendrait la saisie en cours inerte.
-        if focus_libre {
-            self.actif = id.into();
+        if !focus_libre && self.actif != actif {
+            self.actif = actif;
+            deplacer(&mut self.p.volets, &self.actif, 0);
         }
-        if let Some(i) = index {
-            self.p.inserer(id, i);
-            self.sauver(CLE);
+        if index.is_some() {
+            self.sauver(&self.stockage);
         }
         self.afficher();
         if focus_libre
@@ -653,6 +689,30 @@ impl Atelier {
             {
                 let _ = h.focus();
             }
+        }
+    }
+    pub fn reunir(&mut self) {
+        if self.fenetres.is_empty() {
+            self.agir(Geste::Reunir);
+            return;
+        }
+        // Un retour groupé restaure l'ordre complet en une seule transition.
+        let mut p = self.p.clone();
+        let sorties: Vec<_> = self.fenetres.keys().map(String::as_str).collect();
+        if p.geste(&mut self.actif, &sorties, Geste::Reunir).is_err() {
+            return;
+        }
+        self.retour = None;
+        for (_, v) in std::mem::take(&mut self.contenus) {
+            ajouter(&el("#main .content"), &v)
+        }
+        for (_, w) in std::mem::take(&mut self.fenetres) {
+            let _ = w.close();
+        }
+        self.p = p;
+        self.afficher();
+        if !self.sauver(&self.stockage) {
+            msg("Stockage indisponible. Réglages conservés jusqu’à la fermeture.")
         }
     }
     pub fn tout_rattacher(&mut self) {
@@ -704,7 +764,7 @@ pub fn installer() {
         if let Some(t) = proche(&n, "[data-tab-key]") {
             m.prevent_default();
             a.menu("tab", &attr(&t, "data-tab-key"), x, y)
-        } else if let Some(t) = proche(&n, "#machineTable th,#depotTable th") {
+        } else if let Some(t) = proche(&n, "table[data-grille] th") {
             m.prevent_default();
             a.menu("colonnes", &proche(&t, "table").unwrap().id(), x, y)
         }
