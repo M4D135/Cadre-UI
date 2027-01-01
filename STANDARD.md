@@ -1,5 +1,17 @@
 # Contrat d’interface
 
+## Référence visuelle unique
+
+[apres-07-trio.png](reference/apres-07-trio.png) · 1 920 × 1 080 px · taille réelle à 100 % · thème clair. Empreinte SHA-256 `d9149557063416e3145eecff9b96d1952d40011c28a05a974cd334c2c37fea21`. Cette décision de David du 1er janvier 2027 remplace la vue simple à 65 lignes cochées. Celle-ci reste un cas de test de sélection.
+
+| Position | WAPTEXT | GLPI | Relais |
+| --- | --- | --- | --- |
+| À gauche, pleine hauteur | Inventaire | Liste des tickets | Conversations |
+| En haut à droite | Fiche du poste actif | Fiche du ticket actif | Conversation active |
+| En bas à droite | Dépôt privé | Suivi et pièces du ticket | Sources et actions préparées |
+
+À la taille de référence, la zone de travail commence vers x = 219, y = 166. La séparation verticale est à x = 1 067 et la séparation de la colonne droite vers y = 584. Le pied commence à y = 1 008. Conserver les proportions dans l’espace disponible après retrait de la navigation et des barres communes. Garder les menus au-dessus des onglets. Seuls les contenus changent entre produits. La vue Trio est une disposition du même bureau. Elle ne crée aucune seconde session.
+
 ## Une console, un état
 
 L’utilisateur arrive dans sa vue métier. La console reste reconnaissable d’une application à l’autre. On ne change pas de mode pour retrouver une fonction. Les étiquettes viennent du produit et les commandes de son registre autorisé.
