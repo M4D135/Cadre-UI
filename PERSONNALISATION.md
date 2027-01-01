@@ -30,6 +30,8 @@ Ouvrir le fichier dans un navigateur de bureau. Une fois généré, il fonctionn
 | Clic sur un titre avec flèche sortante | Ramener cette fenêtre au premier plan. Les neuf onglets peuvent rester détachés ensemble. |
 | Alt + M dans une fenêtre détachée | Choisir l’écran puis une moitié, un quart, un tiers, deux tiers, le centrage ou le remplissage. Alt + Espace fonctionne aussi quand le navigateur le reçoit. |
 | Alt + R | Rattacher la fenêtre courante. Depuis le bureau, les rattacher toutes et réunir les volets. |
+| Alt + P → Enregistrer les fenêtres maintenant | Mémoriser la disposition par écran. La fermeture du bureau met cette copie à jour. |
+| Alt + P → Oublier et désactiver la reprise | Effacer la disposition des fenêtres sans perdre les trois sauvegardes manuelles. |
 | Alt + Z | Annuler la dernière modification du bureau. |
 | Affichage → Menu à droite | Passer la navigation à droite ou la remettre à gauche. La largeur reste individuelle et la poignée suit le bord intérieur. |
 | Flèches sur un séparateur ou glissement | Régler les proportions horizontales et verticales, la largeur de navigation et la hauteur de l’arborescence. |

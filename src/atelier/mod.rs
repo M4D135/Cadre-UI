@@ -10,6 +10,7 @@ use web_sys::{Document, Element as El, Event, HtmlElement, KeyboardEvent, MouseE
 mod fenetre;
 mod gestes;
 mod menus;
+mod reprise;
 
 const CLE: &str = "cadre-ui.trio.v1";
 thread_local! {static APP:RefCell<Option<Atelier>>=const{RefCell::new(None)};}
@@ -140,6 +141,7 @@ struct Atelier {
     fenetres: BTreeMap<String, Window>,
     retour: Option<String>,
     contenus: BTreeMap<String, El>,
+    reprise: reprise::Memoire,
 }
 impl Atelier {
     fn defaut(r: &Registre) -> Preferences {
@@ -209,6 +211,7 @@ impl Atelier {
             fenetres: BTreeMap::new(),
             retour: None,
             contenus: BTreeMap::new(),
+            reprise: reprise::Memoire::default(),
         }
     }
     fn sauver(&self, k: &str) -> bool {
@@ -639,5 +642,6 @@ fn initialiser() {
         }
     }
     APP.with(|app| *app.borrow_mut() = Some(a));
-    gestes::installer()
+    gestes::installer();
+    reprise::installer()
 }

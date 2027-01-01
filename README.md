@@ -23,6 +23,8 @@ Le [guide d’intégration](INTEGRATION.md) relie les zones de la capture aux [g
 
 ## Essayer les onglets et les fenêtres
 
+Fermez la console avec les fenêtres détachées pour retrouver leurs emplacements au lancement suivant. **Alt + P** permet aussi de les enregistrer ou de désactiver la [reprise locale](FENETRES.md#reprendre-les-fenêtres-au-lancement).
+
 Les neuf onglets peuvent rester détachés ensemble. Leur titre dans la barre rappelle la fenêtre correspondante. Dans une fenêtre, ouvrez **Répartir la fenêtre → Choisir l’écran**. **Alt + R** rattache cette fenêtre uniquement. Depuis le bureau, il les rappelle toutes.
 
 Pour intégrer le détachement natif, consulter les [gestes et contrôles Windows](FENETRES.md).

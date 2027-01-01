@@ -888,7 +888,7 @@ body>header .target-wrap:focus-within{border-color:var(--wx-accent);box-shadow:0
 #deskTabs .dk-tab:has([aria-current]){background:var(--surface);box-shadow:inset 0 2px var(--blue)}
 #deskTabs button[aria-current],#deskTabs button[aria-current] svg{color:var(--blue);font-weight:650}
 #deskTabs .dk-small svg{width:12px;height:12px}
-#deskPopup{position:fixed;z-index:90;max-height:min(520px,84vh);max-width:95vw;width:290px;overflow:auto;padding:7px;box-shadow:0 9px 36px #071d3629,0 1px 4px #071d3622;background:var(--surface);border:1px solid var(--line);border-radius:12px}
+#deskPopup{position:fixed;z-index:90;max-height:min(720px,calc(100vh - 24px));max-width:95vw;width:290px;overflow:auto;padding:7px;box-shadow:0 9px 36px #071d3629,0 1px 4px #071d3622;background:var(--surface);border:1px solid var(--line);border-radius:12px}
 #deskPopup strong,#deskPopup small{display:block;color:var(--secondary);padding:6px 9px}
 #deskPopup>button{width:100%;min-height:30px}
 #deskPopup .dk-choices{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--line);padding:3px 0 6px}

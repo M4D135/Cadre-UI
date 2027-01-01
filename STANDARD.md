@@ -84,3 +84,7 @@ Les équipes peuvent reprendre les tracés de la [console publique WAPTEXT](http
 | Épingler ou ouvrir les options | Étoile ou chevron dans la barre | 12 × 12 px |
 
 Le [module Rust des icônes](src/icones.rs) expose ces tracés. Garder l’écran pour les sections qui représentent un poste.
+
+### Reprise du bureau
+
+Fermer la console principale avec des onglets détachés doit conserver leur position par écran. Respecter les dimensions normales et l’état agrandi. Au retour, adapter à la zone utile, y compris si un écran a été retiré ou redimensionné. La fermeture individuelle rattache l’onglet. Proposer dans Alt + P un enregistrement immédiat et une commande pour oublier et désactiver la reprise. Voir le [contrat des fenêtres](FENETRES.md#reprendre-les-fenêtres-au-lancement).

@@ -201,7 +201,28 @@ impl Atelier {
                 h += &bouton("normal", &format!("Hauteur des lignes · {h_ligne} px"));
                 h += &bouton("moins", "−");
                 h += &bouton("plus", "+");
-                h += "</div><strong>Mes dispositions</strong>";
+                h += "</div><strong>Au prochain lancement</strong>";
+                if !self.reprise.attente.is_empty() {
+                    h += &bouton(
+                        "reprendre",
+                        &format!(
+                            "Rouvrir la prochaine fenêtre · {} en attente",
+                            self.reprise.attente.len()
+                        ),
+                    );
+                }
+                h += &bouton(
+                    "memoriser",
+                    if self.reprise.desactivee {
+                        "Activer et enregistrer les fenêtres"
+                    } else {
+                        "Enregistrer les fenêtres maintenant"
+                    },
+                );
+                if !self.reprise.desactivee {
+                    h += &bouton("oublier", "Oublier et désactiver la reprise");
+                }
+                h += "<strong>Mes dispositions</strong>";
                 for i in 1..=3 {
                     h += "<div class=\"cadre-choix\">";
                     h += &bouton(&format!("rappel-{i}"), &format!("Charger {i}"));
@@ -313,8 +334,15 @@ impl Atelier {
             "activer" => return self.activer(k),
             "reunir" => return self.rattacher(&k, None),
             "rassembler" => return self.tout_rattacher(),
+            "reprendre" => return self.reprendre_suivante(),
+            "memoriser" => {
+                self.memoriser(true);
+                return;
+            }
+            "oublier" => return self.oublier(),
             "annuler" => return self.annuler(),
             "reset" => {
+                self.reinitialiser();
                 self.tout_rattacher();
                 p = self.origine.clone();
                 for d in tous("#deskTree details") {

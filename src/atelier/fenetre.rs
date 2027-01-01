@@ -25,7 +25,7 @@ pub(super) fn activer(w: &Window, titre: &str) {
     let _ = win().set_timeout_with_callback_and_timeout_and_arguments_0(test.unchecked_ref(), 250);
 }
 
-fn zone(ecran: &JsValue) -> Option<Zone> {
+pub(super) fn zone(ecran: &JsValue) -> Option<Zone> {
     let valeur = |cle: &str| {
         let n = Reflect::get(ecran, &cle.into()).ok()?.as_f64()?;
         (n.is_finite() && n.fract() == 0. && n >= i32::MIN as f64 && n <= i32::MAX as f64)
@@ -40,7 +40,7 @@ fn zone(ecran: &JsValue) -> Option<Zone> {
     (zone.largeur > 0 && zone.hauteur > 0).then_some(zone)
 }
 
-fn moniteurs(details: &JsValue) -> Array {
+pub(super) fn moniteurs(details: &JsValue) -> Array {
     Reflect::get(details, &"screens".into())
         .ok()
         .filter(Array::is_array)
@@ -49,7 +49,7 @@ fn moniteurs(details: &JsValue) -> Array {
 }
 
 // L'autorisation est demandée uniquement au clic. Aucune description
-// d'écran ni coordonnée physique n'est conservée dans les préférences.
+// d'écran n'est conservée. Seule sa zone utile sert à la reprise.
 fn demander(w: &Window, liste: El) {
     let manuel =
         "Choix d’écran indisponible. Déplacez la fenêtre à la main puis choisissez sa position.";

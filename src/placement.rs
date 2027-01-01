@@ -1,5 +1,7 @@
 //! Placement d'une fenêtre dans la zone utile de son écran, en pixels.
 //! Le produit choisit l'écran, applique les minima et déplace son propre cadre.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Zone {
     pub x: i32,

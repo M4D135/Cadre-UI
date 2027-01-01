@@ -60,3 +60,7 @@ Pour GLPI Pilot, conserver les qualités visuelles de l’ancienne interface GLP
 La révision [GLPI Pilot `94cef062`](https://github.com/M4D135/GLPI-Pilot/commit/94cef062a299933fcb60ab0faf2906655c41c044) sert de référence pour WAPTEXT, Relais et les prochaines applications. La [feuille de style](style/cadre.css) contient les finitions du Trio, avec un thème sombre et un repli pour les couleurs imposées. Les captures de ce dépôt utilisent le banc fictif WAPTEXT. Le modèle fonctionne sans dépendance à GLPI Pilot. Conserver les fonctionnalités WAPT, l’organisation du Trio, les onglets déplaçables, les volets, le détachement, les réglages et les contrôles d’accès. Comparer les écrans sur données fictives à taille et zoom identiques. La [capture initiale](reference/apres-07-trio.png) reste le témoin de géométrie. Pour les comparaisons de rendu, utiliser les constantes Rust `FINITIONS` et `SOMBRE`. Chaque produit conserve son identité, ses termes métier, ses données et ses confirmations.
 
 Pour les fenêtres indépendantes, voir les [gestes et sources Win32 de référence](FENETRES.md).
+
+### Reprise au lancement
+
+Associer le [contrat de reprise des fenêtres](FENETRES.md#reprendre-les-fenêtres-au-lancement) aux événements d’ouverture et de fermeture du produit. Le registre de la session courante détermine quelles sections peuvent être réouvertes. Rejouer uniquement le placement et ne lancer aucune opération métier.

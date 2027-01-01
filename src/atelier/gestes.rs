@@ -558,13 +558,31 @@ impl Atelier {
         e.prevent_default()
     }
     pub fn detacher(&mut self, id: &str, x: i32, y: i32) {
+        self.ouvrir(
+            id,
+            crate::placement::Zone {
+                x,
+                y,
+                largeur: 980,
+                hauteur: 720,
+            },
+            false,
+        )
+    }
+    pub(super) fn ouvrir(&mut self, id: &str, zone: crate::placement::Zone, reprise: bool) {
+        let crate::placement::Zone {
+            x,
+            y,
+            largeur,
+            hauteur,
+        } = zone;
         if self.fenetres.contains_key(id) || !self.visibles().iter().any(|k| k == id) {
             return;
         }
         let Ok(Some(w)) = win().open_with_url_and_target_and_features(
             "about:blank",
             "_blank",
-            &format!("popup,width=980,height=720,left={x},top={y}"),
+            &format!("popup,width={largeur},height={hauteur},left={x},top={y}"),
         ) else {
             return msg("Fenêtre bloquée par le navigateur. La vue reste attachée.");
         };
@@ -624,12 +642,17 @@ impl Atelier {
         let k = id.to_owned();
         ecouter(&w, "pagehide", move |a, _| a.rattacher(&k, None));
         self.fenetres.insert(id.to_owned(), w);
+        self.reprise.attente.remove(id);
         let mut p = self.p.clone();
         if self.visibles().len() < Disposition::MENU[p.disposition as usize].0.nombre() {
             p.disposition = 4
         }
         self.p = p;
         self.afficher();
+        if reprise {
+            return;
+        }
+        self.memoriser(false);
         if let Some(h) = retour.dyn_ref::<HtmlElement>() {
             let _ = h.focus();
         }
@@ -656,6 +679,7 @@ impl Atelier {
             self.sauver(CLE);
         }
         self.afficher();
+        self.memoriser(false);
         if focus_libre
             && doc()
                 .active_element()
@@ -670,6 +694,7 @@ impl Atelier {
         }
     }
     pub fn tout_rattacher(&mut self) {
+        self.reprise.attente.clear();
         for id in self.fenetres.keys().cloned().collect::<Vec<_>>() {
             self.rattacher(&id, None)
         }
@@ -724,5 +749,5 @@ pub fn installer() {
         }
     });
     ecouter(&win(), "resize", |a, _| a.placer());
-    ecouter(&win(), "pagehide", |a, _| a.tout_rattacher());
+    ecouter(&win(), "pagehide", |a, _| a.fermer_bureau());
 }

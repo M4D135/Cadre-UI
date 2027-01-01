@@ -77,3 +77,29 @@ Dans l’atelier, utilisez **Alt + Maj + D** depuis un titre pour détacher, pui
 Dans une fenêtre détachée de l’atelier, ouvrez **Répartir la fenêtre** avec Alt + M, puis **Choisir l’écran**. L’autorisation [de lecture des écrans](https://developer.mozilla.org/en-US/docs/Web/API/Window/getScreenDetails) est demandée uniquement à ce moment. Le modèle relit la destination avant le déplacement. Le refus et l’absence de cette fonction laissent accessibles le déplacement manuel et les quatorze placements. Aucun identifiant d’écran n’est enregistré.
 
 Le navigateur peut bloquer l’ouverture, ignorer une demande de position ou appliquer ses propres dimensions. Vérifier le cadre natif du produit sur les écrans de destination.
+
+## Reprendre les fenêtres au lancement
+
+Laissez les fenêtres ouvertes et fermez la console principale. La prochaine ouverture replace la console et ses onglets. Fermer une fenêtre seule ou la rattacher la retire du plan. Dans **Alt + P**, la commande **Enregistrer les fenêtres maintenant** prend une copie immédiate. La prochaine fermeture normale met cette copie à jour. **Oublier et désactiver la reprise** efface le plan et arrête sa mise à jour. Les trois emplacements manuels du bureau restent disponibles séparément.
+
+### Intégration Rust
+
+Le [module de reprise](src/reprise.rs) sépare la géométrie des préférences de présentation. Utiliser une clé locale propre à l’application et au profil. Conserver les préférences ordinaires pour les dimensions des volets, l’ordre des onglets et les épingles.
+
+1. Mesurer chaque cadre avant la destruction des fenêtres enfants. Pour un cadre agrandi, relever aussi le dernier rectangle normal. Une fenêtre réduite revient visible. Mémoriser la zone utile de l’écran dans la même unité que le cadre. Conserver un numéro logique stable si le système le fournit. La valeur zéro signale son absence.
+2. Appeler `Bureau::enregistrer` avec les clés de sections fournies par le produit. Remplacer la valeur précédente en une seule écriture après validation. Exclure les données de session, les titres et les saisies.
+3. Au lancement, appeler `Bureau::lire` avec le registre. Le format versionné refuse les propriétés inconnues et les dimensions aberrantes. Une sauvegarde invalide laisse le bureau par défaut. L’état enregistré n’accorde aucun droit.
+4. Appeler `Fenetre::adapter` sur la principale avec les zones actuellement utilisables et les dimensions minimales du produit. Positionner d’abord le cadre normal, puis appliquer l’état agrandi. Recontrôler le rectangle après le changement d’échelle. Une fenêtre déplacée ou réduite doit rester accessible.
+5. Construire l’espace avec les sections autorisées de la session en cours. `Espace::reprendre_fenetres` invoque la fonction d’ouverture de l’hôte dans l’ordre des onglets. Ne renvoyer vrai qu’après création effective. Une vue sensible, déjà détachée, absente ou refusée reste exclue de la reprise. Un masquage ou une confirmation bloque la reprise. Les [tests du contrat](tests/reprise.rs) couvrent ces cas.
+
+### Atelier web
+
+Le [code de l’atelier](src/atelier/reprise.rs) utilise la clé locale `cadre-ui.fenetres.v1`. Une demande d’accès aux écrans reste un geste volontaire dans **Répartir la fenêtre**. Au démarrage, l’atelier consulte les écrans supplémentaires si l’autorisation est déjà accordée. Sinon il se limite à l’écran accessible. Il ne demande le déplacement de la fenêtre principale que si elle a été ouverte comme fenêtre indépendante. Dans un onglet ordinaire, le navigateur contrôle la fenêtre principale.
+
+L’atelier assimile le remplissage de la zone utile à l’état agrandi. Il conserve les ouvertures bloquées en attente. Choisir **Alt + P → Rouvrir la prochaine fenêtre** pour les autoriser une à une. Le navigateur peut imposer des dimensions et restreindre le stockage local des fichiers ouverts hors ligne.
+
+### Contrôles sur données fictives
+
+[Menu de reprise avec les neuf fenêtres ouvertes](docs/reprise-fenetres.png)
+
+Dans Chromium, neuf fenêtres ont retrouvé exactement leurs neuf rectangles répartis sur trois écrans virtuels. Après retrait de l’écran de gauche, les trois fenêtres concernées sont revenues sur le principal. Les six autres sont restées en place. Un lancement avec ouvertures bloquées a conservé les neuf demandes, puis un lancement autorisé les a restituées. Le filtre saisi est resté absent. Une fenêtre principale indépendante a retrouvé son écran et ses dimensions. Sur un profil isolé, trois démarrages du navigateur ont donné trois fenêtres, puis les trois mêmes et enfin aucune après rappel collectif. Ces contrôles ne couvrent pas deux moniteurs physiques.

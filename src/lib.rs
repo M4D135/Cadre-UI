@@ -5,6 +5,7 @@ use emath::{pos2, Rect};
 pub mod icones;
 pub mod placement;
 pub mod rendu;
+pub mod reprise;
 
 pub type Id = &'static str;
 
