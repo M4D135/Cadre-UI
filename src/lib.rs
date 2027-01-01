@@ -2,6 +2,7 @@
 //! Le bureau ne détient que les identifiants des sections et leur disposition.
 pub use emath;
 use emath::{pos2, Rect};
+pub mod icones;
 pub mod rendu;
 
 pub type Id = &'static str;

@@ -1,8 +1,9 @@
 use super::*;
 use std::fmt::Write as _;
 fn bouton(op: &str, nom: &str) -> String {
+    let icone = crate::icones::bouton(op).unwrap_or_default();
     format!(
-        r#"<button type="button" class="link" data-op="{op}">{}</button>"#,
+        r#"<button type="button" class="link" data-op="{op}">{icone}{}</button>"#,
         crate::rendu::Fragment::texte(nom).html()
     )
 }
@@ -173,6 +174,7 @@ impl Atelier {
                 h += &bouton("depot", "Colonnes du dépôt…");
                 for (op, val, texte) in [
                     ("navigation", p.navigation, "Barre latérale"),
+                    ("cote", p.droite, "Menu à droite"),
                     ("arbre", p.perimetre, "Arborescence"),
                     ("outils", p.outils, "Actions rapides"),
                     ("sombre", p.sombre, "Thème sombre"),
@@ -364,6 +366,7 @@ impl Atelier {
                 p.tableaux.remove(&k);
             }
             "navigation" => p.navigation = !p.navigation,
+            "cote" => p.droite = !p.droite,
             "arbre" => p.perimetre = !p.perimetre,
             "outils" => p.outils = !p.outils,
             "compact" => {

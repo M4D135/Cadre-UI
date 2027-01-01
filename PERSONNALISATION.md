@@ -29,6 +29,7 @@ Ouvrir le fichier dans un navigateur de bureau. Une fois généré, il fonctionn
 | Répartir ou Alt + M | Choisir le côté, réunir, répartir en deux tiers, en trio ou en quarts. |
 | Alt + M dans une fenêtre détachée | Choisir une des quatre moitiés, un des quatre coins, deux tiers ou tout l’écran disponible. Le placement dépend du navigateur et du système. |
 | Alt + R ou Alt + Z | Rassembler les fenêtres et réunir les volets, ou annuler la dernière modification du bureau. |
+| Affichage → Menu à droite | Passer la navigation à droite ou la remettre à gauche. La largeur reste individuelle et la poignée suit le bord intérieur. |
 | Flèches sur un séparateur ou glissement | Régler les proportions horizontales et verticales, la largeur de navigation et la hauteur de l’arborescence. |
 | Glisser un groupe de navigation ou cliquer sur son titre | Déplacer ou replier le groupe. |
 | Glisser une colonne ou sa poignée | Déplacer ou redimensionner. Le clic droit masque, déplace ou restaure les colonnes de la grille. La première colonne reste visible. |

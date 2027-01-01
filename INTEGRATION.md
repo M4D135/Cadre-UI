@@ -51,6 +51,8 @@ Le comparateur Rust décode les PNG, compare chaque pixel RVBA sans redimensionn
 
 Le [guide du bureau interactif](PERSONNALISATION.md) décrit les gestes, les raccourcis, la construction du fichier hors ligne et le parcours de contrôle. Les structures Preferences, Registre et Colonnes sont réutilisables indépendamment du navigateur. Les exemples regroupent les gabarits de WAPTEXT et les gestionnaires de démonstration. Ne branchez pas ces exemples directement sur un parc réel.
 
-### GLPI Pilot uniquement
+### GLPI Pilot et prochaine révision de WAPTEXT
 
-Pour GLPI Pilot, conserver les qualités visuelles de l’ancienne interface GLPI dans l’organisation du Trio. Comparer les titres, le relief des panneaux, les icônes du produit, les couleurs des états et la lisibilité des actions sur le même ticket fictif. Cette adaptation est propre à GLPI Pilot. WAPTEXT et Relais conservent leur identité. La référence Trio, les gestes et les trois pictogrammes de fenêtre restent communs.
+Pour GLPI Pilot, conserver les qualités visuelles de l’ancienne interface GLPI dans l’organisation du Trio. Comparer les titres, le relief des panneaux, les icônes du produit, les couleurs des états et la lisibilité des actions sur le même ticket fictif. La reprise de l’ancienne interface GLPI concerne GLPI Pilot.
+
+Une fois la nouvelle interface de GLPI Pilot terminée et vérifiée, elle servira de référence visuelle pour la prochaine révision de WAPTEXT. Relever le commit et les captures finales de GLPI Pilot avant de modifier le rendu. Conserver les fonctionnalités WAPT, l’organisation du Trio, les onglets déplaçables, les volets, le détachement, les réglages et les contrôles d’accès. Comparer les écrans sur données fictives à taille et zoom identiques. La capture actuelle du Trio reste le témoin de départ. Relais conserve son identité.

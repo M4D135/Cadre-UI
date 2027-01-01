@@ -34,3 +34,9 @@ body.cadre-fenetre>section.dk-pane{display:block;position:relative;inset:auto;wi
 .cadre-disposition .dk-choices{display:grid;grid-template-columns:repeat(4,1fr);position:absolute;right:0;top:calc(100% + 5px);width:min(360px,calc(100vw - 24px));padding:8px;gap:3px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 30px #10264826;max-height:calc(100vh - 60px);overflow:auto}
 .cadre-disposition button.link{flex-direction:column;gap:4px;padding:6px 1px;font-size:12px}
 .cadre-disposition small{grid-column:span 2;color:var(--secondary);align-self:center}
+body[data-droite]{grid-template-columns:minmax(0,1fr) var(--side);--cadre-gauche:5px;--cadre-largeur:calc(100vw - var(--side) - 10px)}
+body[data-droite]>aside{grid-column:2;border-right:none;border-left:1px solid var(--line)}
+body[data-droite]>:is(header,main,footer){grid-column:1}
+body[data-droite] [data-sep=nav]{left:calc(100vw - var(--side))}
+body[data-droite] [data-sep=arbre]{left:auto;right:0}
+body[data-droite] #deskTree[data-open]{left:auto;right:8px}

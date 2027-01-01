@@ -59,3 +59,16 @@ Tester 0, 1, 100, 2 844 et 10 000 lignes fictives, tri, recherche, dernière lig
 Comparer les vues en clair et sombre à 1 920 × 1 080, 1 366 × 768, 1 280 × 1 024, 900 × 615 et 780 × 510 avec échelles 100, 125 et 150 %. Pour une comparaison pixel par pixel, figer aussi les données, l’heure, les polices et le moteur de rendu. Distinguer les contrôles du modèle, l’image du composant et les essais sur système réel. Ne pas compter une interaction non testée comme une réussite.
 
 La [recette des interactions](PERSONNALISATION.md) précise les priorités clavier, le glissement dès 7 px, les réglages indépendants, les sauvegardes locales et le retour au Trio. À l’ouverture d’un profil vierge, conserver les dimensions de référence. Les préférences n’accordent aucun droit.
+
+## Pictogrammes de fenêtre
+
+Les équipes peuvent reprendre les tracés de la [console publique WAPTEXT](https://github.com/M4D135/WAPTEXT/blob/a12c360a040b8e2cff26dbc9a9411c5e5530057e/Rust/interface/index.html) et les dimensions de [nav.css](https://github.com/M4D135/WAPTEXT/blob/a12c360a040b8e2cff26dbc9a9411c5e5530057e/Rust/interface/nav.css). Le repère SVG mesure 24 × 24. Le trait suit la couleur du texte sur 1,75 unité avec extrémités et jonctions arrondies, sans remplissage. Les pictogrammes sont décoratifs et la commande porte le nom accessible.
+
+| Geste | Icône | Taille affichée |
+| --- | --- | --- |
+| Détacher | Flèche sortant du coin supérieur droit, external | 15 × 15 px |
+| Réunir les sections | Deux rectangles décalés, copy | 15 × 15 px dans un bouton de 26 × 26 px |
+| Répartir | Cadre séparé verticalement, sidebar | 15 × 15 px |
+| Épingler ou ouvrir les options | Étoile ou chevron dans la barre | 12 × 12 px |
+
+Le [module Rust des icônes](src/icones.rs) expose ces tracés. Garder l’écran pour les sections qui représentent un poste.

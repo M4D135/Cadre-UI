@@ -229,7 +229,7 @@ impl Atelier {
             );
             bascule(&n, "data-epingle", p.epingles.contains(id));
             let icone = if p.epingles.contains(id) {
-                "M12 3L14.9 9 21 9.9 16.5 14.3 17.6 20.6 12 17.6 6.4 20.6 7.5 14.3 3 9.9 9.1 9Z"
+                crate::icones::EPINGLE
             } else {
                 "M6 9L12 15 18 9"
             };
@@ -262,6 +262,7 @@ impl Atelier {
         bascule(&b, "data-compact", p.compact);
 
         bascule(&el("body>aside"), "hidden", !p.navigation);
+        bascule(&b, "data-droite", p.droite);
         let bouton = el("#toggleNav");
         def(
             &bouton,
@@ -460,7 +461,7 @@ impl Atelier {
             def(&reunir, "title", "Réunir les sections");
             def(&reunir, "aria-label", "Réunir les sections");
             def(&reunir, "data-cadre", "reunir");
-            reunir.set_inner_html(r#"<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9H21V21H9ZM15 5V3H3V15H5"></path></svg>"#);
+            reunir.set_inner_html(&crate::icones::svg(crate::icones::REUNIR));
             ajouter(&cell, &reunir);
             if !actif {
                 let c = creer("button", "link dk-cover");

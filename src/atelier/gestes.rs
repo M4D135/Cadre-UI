@@ -130,6 +130,7 @@ impl Atelier {
         let _ = el("body").class_list().add_1("cadre-en-cours");
         let s = el("#deskStage").get_bounding_client_rect();
         let barre = el("#deskStrip").get_bounding_client_rect();
+        let nav = el("body>aside").get_bounding_client_rect();
         match &g.objet {
             Cible::Tab(id, _) => {
                 if (y as f64) >= barre.top() - 12. && (y as f64) <= barre.bottom() + 12. {
@@ -155,12 +156,12 @@ impl Atelier {
                 }
             }
             Cible::Sep(k) if k == "y" || k == "arbre" => repere(
-                if k == "y" { s.left() } else { 0. },
+                if k == "y" { s.left() } else { nav.left() },
                 y as f64,
-                if k == "y" { s.width() } else { s.left() },
+                if k == "y" { s.width() } else { nav.width() },
                 3.,
             ),
-            Cible::Groupe(_) => repere(0., y as f64, s.left(), 3.),
+            Cible::Groupe(_) => repere(nav.left(), y as f64, nav.width(), 3.),
             _ => repere(x as f64, 60., 3., s.bottom() - 60.),
         }
     }
@@ -215,7 +216,14 @@ impl Atelier {
                 "x" => p.separation = (((x as f64 - s.left()) / s.width()) * 1000.) as u16,
                 "y" => p.hauteur = (((y as f64 - s.top()) / s.height()) * 1000.) as u16,
                 "arbre" => p.arbre = (y - 60).max(0) as u16,
-                _ => p.largeur = x.max(0) as u16,
+                _ => {
+                    p.largeur = (if p.droite {
+                        el("body").client_width() - x
+                    } else {
+                        x
+                    })
+                    .max(0) as u16
+                }
             },
             Cible::Groupe(id) => {
                 if let Some(g) = n.and_then(|n| proche(&n, "#nav .wx-disclosure")) {
@@ -403,7 +411,11 @@ impl Atelier {
                         p.arbre = (el("#deskTree").get_bounding_client_rect().height() as u16)
                             .saturating_add_signed(12 * signe)
                     }
-                    _ => p.largeur = p.largeur.saturating_add_signed(12 * signe),
+                    _ => {
+                        p.largeur = p
+                            .largeur
+                            .saturating_add_signed((if p.droite { -12 } else { 12 }) * signe)
+                    }
                 }
                 self.appliquer(p);
                 if let Some(s) = tous(&format!("[data-sep='{mode}']"))
