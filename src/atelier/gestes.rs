@@ -256,7 +256,11 @@ impl Atelier {
             return;
         }
         if let Some(w) = self.fenetres.get(&id) {
-            let _ = w.focus();
+            if w.closed().unwrap_or(true) {
+                self.rattacher(&id, None);
+            } else {
+                fenetre::activer(w, &titre(&id));
+            }
             return;
         }
         let mut p = self.p.clone();
@@ -336,6 +340,9 @@ impl Atelier {
             let id = cle(&t.parent_element().unwrap());
             return self.menu("tab", &id, x, y);
         }
+        if let Some(id) = b.get_attribute("data-rattacher") {
+            return self.rattacher(&id, None);
+        }
         for k in ["data-activer", "data-tab-key", "data-go"] {
             let id = attr(&b, k);
             if self.r.volets.contains(&id) {
@@ -344,6 +351,7 @@ impl Atelier {
         }
         let mut p = self.p.clone();
         match b.id().as_str() {
+            "cadreRassembler" => return self.tout_rattacher(),
             "deskArrange" => return self.menu("placer", "", x - 220, y),
             "toggleNav" => p.navigation = !p.navigation,
             "wideView" => {
@@ -532,7 +540,16 @@ impl Atelier {
                     }) {
                         return;
                     }
-                    self.detacher(&self.actif.clone(), 0, 0)
+                    let id = doc()
+                        .active_element()
+                        .and_then(|n| proche(&n, "#deskTabs [data-tab-key]"))
+                        .map(|t| attr(&t, "data-tab-key"))
+                        .unwrap_or_else(|| self.actif.clone());
+                    if self.fenetres.contains_key(&id) {
+                        self.activer(id)
+                    } else {
+                        self.detacher(&id, 0, 0)
+                    }
                 }
                 "KeyP" => self.menu("affichage", "", 320, 95),
                 _ => return,
@@ -541,9 +558,6 @@ impl Atelier {
         e.prevent_default()
     }
     pub fn detacher(&mut self, id: &str, x: i32, y: i32) {
-        if self.visibles().len() < 2 {
-            return msg("Gardez au moins un onglet dans la fenêtre.");
-        }
         if self.fenetres.contains_key(id) || !self.visibles().iter().any(|k| k == id) {
             return;
         }
@@ -610,7 +624,6 @@ impl Atelier {
         let k = id.to_owned();
         ecouter(&w, "pagehide", move |a, _| a.rattacher(&k, None));
         self.fenetres.insert(id.to_owned(), w);
-        bascule(&tab(id), "hidden", true);
         let mut p = self.p.clone();
         if self.visibles().len() < Disposition::MENU[p.disposition as usize].0.nombre() {
             p.disposition = 4
@@ -629,6 +642,7 @@ impl Atelier {
             .active_element()
             .is_none_or(|n| n.tag_name() == "BODY" || proche(&n, "#deskTabs").is_some());
         self.retour = None;
+        self.p.fermes.remove(id);
         if let Some(v) = self.contenus.remove(id) {
             ajouter(&el("#main .content"), &v)
         }
@@ -645,7 +659,7 @@ impl Atelier {
         if focus_libre
             && doc()
                 .active_element()
-                .is_none_or(|n| n.tag_name() == "BODY")
+                .is_none_or(|n| n.tag_name() == "BODY" || proche(&n, "#deskTabs").is_some())
         {
             if let Some(h) = liste(&tab(id), "[data-tab-key]")
                 .first()

@@ -23,6 +23,8 @@ Le [guide d’intégration](INTEGRATION.md) relie les zones de la capture aux [g
 
 ## Essayer les onglets et les fenêtres
 
+Les neuf onglets peuvent rester détachés ensemble. Leur titre dans la barre rappelle la fenêtre correspondante. Dans une fenêtre, ouvrez **Répartir la fenêtre → Choisir l’écran**. **Alt + R** rattache cette fenêtre uniquement. Depuis le bureau, il les rappelle toutes.
+
 Pour intégrer le détachement natif, consulter les [gestes et contrôles Windows](FENETRES.md).
 
 Le [bureau interactif Rust et WebAssembly](PERSONNALISATION.md) reprend le Trio et ses neuf onglets. Glissez un titre de volet, ouvrez **Répartir** ou utilisez **Affichage** pour régler les colonnes, les dimensions, le thème et sauvegarder une disposition. Le clic droit sur un onglet permet de le détacher. La démonstration est autonome et utilise uniquement des données fictives.

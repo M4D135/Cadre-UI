@@ -105,7 +105,9 @@ fn tab(id: &str) -> El {
     el(&format!("#deskTabs [data-tab-id='{id}']"))
 }
 fn titre(id: &str) -> String {
-    attr(&liste(&tab(id), "[data-tab-key]")[0], "title")
+    let b = &liste(&tab(id), "[data-tab-key]")[0];
+    b.get_attribute("data-titre")
+        .unwrap_or_else(|| attr(b, "title"))
 }
 fn stockage() -> Option<web_sys::Storage> {
     win().local_storage().ok().flatten()
@@ -257,11 +259,19 @@ impl Atelier {
         for id in &p.onglets {
             let n = tab(id);
             ajouter(&el("#deskTabs"), &n);
-            bascule(
-                &n,
-                "hidden",
-                p.fermes.contains(id) || self.fenetres.contains_key(id),
-            );
+            let libre = self.fenetres.contains_key(id);
+            bascule(&n, "hidden", p.fermes.contains(id) && !libre);
+            bascule(&n, "data-detache", libre);
+            let bouton = &liste(&n, "[data-tab-key]")[0];
+            let nom = titre(id);
+            def(bouton, "data-titre", &nom);
+            let aide = if libre {
+                format!("Afficher la fenêtre · {nom}")
+            } else {
+                nom
+            };
+            def(bouton, "title", &aide);
+            def(bouton, "aria-label", &aide);
             bascule(&n, "data-epingle", p.epingles.contains(id));
             let icone = if p.epingles.contains(id) {
                 crate::icones::EPINGLE
@@ -276,7 +286,9 @@ impl Atelier {
                 def(
                     path,
                     "d",
-                    if p.epingles.contains(id) == (id == "Postes") {
+                    if libre {
+                        crate::icones::DETACHER
+                    } else if p.epingles.contains(id) == (id == "Postes") {
                         &base
                     } else {
                         icone
@@ -415,6 +427,53 @@ impl Atelier {
         );
         let mut ids = self.visibles();
         if ids.is_empty() {
+            for n in tous("main .page.dk-pane") {
+                bascule(&n, "hidden", true)
+            }
+            for n in tous("#nav [aria-current],#deskTabs [aria-current]") {
+                let _ = n.remove_attribute("aria-current");
+            }
+            el("#title").set_text_content(Some("Fenêtres détachées"));
+            el("#section").set_text_content(Some("Bureau"));
+            let recap = creer("div", "cadre-rappel");
+            let texte = creer("strong", "");
+            texte.set_text_content(Some("Afficher ou rattacher une fenêtre"));
+            ajouter(&recap, &texte);
+            let liste = creer("div", "cadre-liste");
+            ajouter(&recap, &liste);
+            for id in self
+                .p
+                .onglets
+                .iter()
+                .filter(|k| self.fenetres.contains_key(*k))
+            {
+                let ligne = creer("div", "cadre-libre");
+                let nom = titre(id);
+                for (action, libelle, icone) in [
+                    ("data-activer", "Afficher", crate::icones::DETACHER),
+                    ("data-rattacher", "Rattacher", crate::icones::REUNIR),
+                ] {
+                    let b = creer("button", "link");
+                    def(&b, "type", "button");
+                    def(&b, action, id);
+                    let aide = format!("{libelle} · {nom}");
+                    def(&b, "aria-label", &aide);
+                    def(&b, "title", &aide);
+                    b.set_inner_html(&crate::icones::svg(icone));
+                    if action == "data-activer" {
+                        let label = creer("span", "");
+                        label.set_text_content(Some(&nom));
+                        ajouter(&b, &label);
+                    }
+                    ajouter(&ligne, &b);
+                }
+                ajouter(&liste, &ligne);
+            }
+            let tous = creer("button", "primary");
+            tous.set_id("cadreRassembler");
+            tous.set_text_content(Some("Tout rattacher · Alt + R"));
+            ajouter(&recap, &tous);
+            ajouter(&slot, &recap);
             return;
         }
         if !ids.contains(&self.actif) {

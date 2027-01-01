@@ -30,7 +30,39 @@ fn epingles_et_fermetures() {
     w.appliquer(Ouvrir("b")).unwrap();
     assert_eq!(w.actif(), "b");
     let mut seul = Espace::new(&P[..1]).unwrap();
-    assert_eq!(seul.appliquer(Detacher("a")), Err(Refus::Derniere));
+    seul.appliquer(Detacher("a")).unwrap();
+    assert_eq!(seul.onglets(), ["a"]);
+    assert!(seul.volets().is_empty());
+    seul.appliquer(Reunir).unwrap();
+    assert_eq!(seul.volets(), ["a"]);
+}
+#[test]
+fn barre_complete_et_destination_meme_sans_volet() {
+    use cadre_ui::Destination::*;
+    let mut w = Espace::new(&P[..4]).unwrap();
+    for id in ["c", "d", "a", "b"] {
+        w.appliquer(Detacher(id)).unwrap();
+        assert_eq!(w.onglets(), ["a", "b", "c", "d"]);
+        assert!(w.volets().iter().all(|v| !w.fenetres().contains(v)));
+    }
+    for id in ["b", "c", "c", "d", "a"] {
+        assert_eq!(w.activer(id), Ok(Fenetre(id)));
+    }
+    assert!(w.volets().is_empty());
+    assert_eq!(w.appliquer(Repartir(D::Gauche)), Err(Refus::Indisponible));
+    w.confirmation(true);
+    assert_eq!(w.activer("d"), Err(Refus::Confirmation));
+    w.confirmation(false);
+    w.appliquer(Inserer("c", 1)).unwrap();
+    w.appliquer(Rattacher("d", 3)).unwrap();
+    assert_eq!(w.activer("d"), Ok(Bureau));
+    assert_eq!(w.fenetres(), ["c", "a", "b"]);
+    assert_eq!(w.volets(), ["d"]);
+    w.appliquer(Reunir).unwrap();
+    assert_eq!(w.onglets(), ["a", "c", "b", "d"]);
+    assert!(w.fenetres().is_empty());
+    w.appliquer(Annuler).unwrap();
+    assert_eq!(w.volets(), ["d"]);
 }
 #[test]
 fn toutes_les_dispositions_sur_ecrans_pairs_et_impairs() {

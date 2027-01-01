@@ -27,8 +27,10 @@ Ouvrir le fichier dans un navigateur de bureau. Une fois généré, il fonctionn
 | Glisser hors des volets et de la barre, ou Alt + Maj + D | Ouvrir une fenêtre indépendante. Le titre reçoit le focus à l’ouverture puis au retour. Alt + D reste disponible dans le modèle sans projection. |
 | Glisser le titre « Rattacher » vers la barre | Réinsérer à l’endroit indiqué. Un clic sur ce titre ou la fermeture de la fenêtre réinsère à sa place. |
 | Répartir ou Alt + M | Choisir le côté, réunir, répartir en deux tiers, en trio ou en quarts. |
-| Alt + M dans une fenêtre détachée | Choisir parmi les moitiés, les quarts, les tiers, les deux tiers, le centrage et le remplissage de la zone disponible. Le placement dépend du navigateur et du système. |
-| Alt + R ou Alt + Z | Rassembler les fenêtres et réunir les volets, ou annuler la dernière modification du bureau. |
+| Clic sur un titre avec flèche sortante | Ramener cette fenêtre au premier plan. Les neuf onglets peuvent rester détachés ensemble. |
+| Alt + M dans une fenêtre détachée | Choisir l’écran puis une moitié, un quart, un tiers, deux tiers, le centrage ou le remplissage. Alt + Espace fonctionne aussi quand le navigateur le reçoit. |
+| Alt + R | Rattacher la fenêtre courante. Depuis le bureau, les rattacher toutes et réunir les volets. |
+| Alt + Z | Annuler la dernière modification du bureau. |
 | Affichage → Menu à droite | Passer la navigation à droite ou la remettre à gauche. La largeur reste individuelle et la poignée suit le bord intérieur. |
 | Flèches sur un séparateur ou glissement | Régler les proportions horizontales et verticales, la largeur de navigation et la hauteur de l’arborescence. |
 | Glisser un groupe de navigation ou cliquer sur son titre | Déplacer ou replier le groupe. |
@@ -49,5 +51,5 @@ Le [module interactif](src/atelier/) démontre les gestes sur neuf sections fict
 1. Ouvrir avec un stockage vide à 1 920 × 1 080. Comparer à la référence avant tout mouvement de pointeur. Vérifier la septième ligne active, le lot vide, les trois volets et les deux pieds de page.
 2. Enregistrer en 1, glisser Dépôt privé après Requêtes et recharger. Passer en quarts puis activer une autre section. Vérifier que le premier clic ne déclenche aucune action.
 3. Déplacer les séparateurs à la souris puis au clavier. Vérifier que la grille n’intercepte pas ces flèches. Déplacer, masquer et élargir une colonne. Rétablir les colonnes. Régler la hauteur à 33 px.
-4. Détacher deux sections. Vérifier le retour par fermeture, bouton et glissement à l’index choisi. Contrôler que la saisie est toujours présente, sans copie dans les préférences. Vérifier le cas de blocage des fenêtres.
+4. Détacher les neuf sections successivement. Vérifier que les neuf titres sont toujours accessibles. Cliquer sur chacun et comparer la fenêtre active à l’identifiant attendu. Vérifier le retour par fermeture, bouton et glissement à l’index choisi. Contrôler que la saisie est toujours présente, sans copie dans les préférences. Vérifier le cas de blocage des fenêtres.
 5. Contrôler la navigation repliée à 900 × 615 et 780 × 510, le retour en grand format, le chargement de 1 et la restauration complète. Vérifier les écrans physiques et le lecteur d’écran sur chaque hôte cible.

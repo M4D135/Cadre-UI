@@ -53,6 +53,7 @@ version = "0.1.0"
 dependencies = [
  "base64",
  "emath",
+ "js-sys",
  "png",
  "serde",
  "serde_json",

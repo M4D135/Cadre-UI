@@ -30,13 +30,15 @@ Pour une distribution privée, figer le même commit dans les produits. Une appl
 
 | Événement dans la vue | Traitement commun |
 | --- | --- |
-| Clic sur `data-activer` ou `data-tab-key` | `Geste::Ouvrir` consomme le premier clic et conserve le plan si la vue est déjà visible. |
+| Clic sur `data-activer` ou `data-tab-key` | Appeler `Espace::activer(id)` à chaque clic. `Destination::Bureau` conserve le plan si la vue est visible. `Destination::Fenetre(id)` indique la fenêtre à restaurer puis à activer. |
 | Glissement dans la barre | `Geste::Inserer` sous le repère d’insertion. |
 | Sortie de la barre ou retour à un emplacement | `Geste::Detacher`, `Geste::Rattacher` avec l’index de destination. |
 | Répartir, annuler, tout réunir | `Geste::Repartir`, `Geste::Annuler`, `Geste::Reunir`. |
 | Épingler ou fermer | `Geste::Epingler`, `Geste::Fermer`. |
 | Ligne, Ctrl ou Commande, Maj | `Tableau::choisir` sur les identifiants stables dans l’ordre visible. |
 | Dialogue sensible | `Espace::confirmation(true)` pendant la décision. Le produit vérifie de nouveau la cible, la révision et les droits. |
+
+Le tableau `onglets()` conserve aussi les titres détachés. Leur ordre peut changer. Le tableau `fenetres()` contient les identifiants à signaler par la flèche. `volets()` ne contient que les sections affichées dans la surface principale et peut être vide. Garder la barre active dans ce cas. L’hôte associe le couple session et identifiant à une fenêtre vivante. Avant le rappel, contrôler cette association et les droits. Un refus de premier plan du système doit être signalé. Lors d’une fermeture, rattacher uniquement la section concernée à son rang courant.
 
 ## Vérifier la fidélité
 

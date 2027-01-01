@@ -12,7 +12,7 @@ pub(crate) fn svg(d: &str) -> String {
 }
 pub fn bouton(action: &str) -> Option<String> {
     let d = match action {
-        "detacher" => DETACHER,
+        "detacher" | "activer" => DETACHER,
         "rassembler" | "reunir" => REUNIR,
         "placer" | "affichage" => REPARTIR,
         "epingle" => EPINGLE,

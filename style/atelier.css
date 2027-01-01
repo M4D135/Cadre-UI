@@ -34,6 +34,11 @@ body.cadre-fenetre>section.dk-pane{display:block;position:relative;inset:auto;wi
 .cadre-disposition .dk-choices{display:grid;grid-template-columns:repeat(4,1fr);position:absolute;right:0;top:calc(100% + 5px);width:min(372px,calc(100vw - 24px));padding:8px;gap:3px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 30px #10264826;max-height:calc(100vh - 60px);overflow:auto}
 .cadre-disposition button.link{flex-direction:column;gap:4px;padding:6px 1px;font-size:12px}
 .cadre-disposition small{grid-column:span 2;color:var(--secondary);align-self:center}
+.cadre-disposition :is([data-choisir],[data-ecrans]){grid-column:1/-1}
+.cadre-disposition [data-ecrans]{display:grid;gap:4px;padding-top:4px;font-size:12px;line-height:1.45;color:var(--secondary)}
+.cadre-disposition [data-ecrans]:empty{display:none}
+.cadre-disposition [data-ecran]{min-height:32px;border:1px solid var(--line);border-radius:7px}
+.cadre-disposition [data-ecran][aria-current]{background:var(--wx-hover);color:var(--blue)}
 body[data-droite]{grid-template-columns:minmax(0,1fr) var(--side);--cadre-gauche:5px;--cadre-largeur:calc(100vw - var(--side) - 10px)}
 body[data-droite]>aside{grid-column:2;border-right:none;border-left:1px solid var(--line)}
 body[data-droite]>:is(header,main,footer){grid-column:1}
@@ -43,4 +48,14 @@ body[data-droite] #deskTree[data-open]{left:auto;right:8px}
 .cadre-disposition summary svg,body.cadre-fenetre>button svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.75;flex:none}
 .cadre-disposition summary::-webkit-details-marker{display:none}
 body.cadre-fenetre>button{display:inline-flex;align-items:center;gap:6px}
+.dk-tab[data-detache] .dk-small{color:var(--blue)}
+.dk-tab[data-detache]{box-shadow:inset 0 -2px var(--blue)}
+.cadre-rappel{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;gap:16px;padding:18px;pointer-events:auto;overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:10px}
+.cadre-rappel strong{margin-top:auto;font-size:16px}
+.cadre-rappel>button{margin-bottom:auto;flex-shrink:0}
+.cadre-liste{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(224px,100%),1fr));gap:9px;width:min(760px,100%)}
+.cadre-libre{display:flex;padding:5px;border:1px solid var(--line);border-radius:9px;box-shadow:0 2px 6px #10264809}
+#deskStage .cadre-libre button.link{min-height:34px}
+#deskStage .cadre-libre [data-activer]{flex:1;min-width:0;font-weight:600;white-space:normal;text-align:left}
+#deskStage .cadre-libre [data-activer] svg{color:var(--blue)}
 @media(max-width:370px){.cadre-disposition .dk-choices{grid-template-columns:repeat(2,1fr)}}

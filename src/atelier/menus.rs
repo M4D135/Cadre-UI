@@ -65,11 +65,17 @@ impl Atelier {
                         "Épingler"
                     },
                 );
-                h += &bouton("seul", "Afficher seul");
-                h += &bouton("detacher", "Détacher en fenêtre");
-                h += &bouton("placer", "Répartir…");
+                let libre = self.fenetres.contains_key(k);
+                if libre {
+                    h += &bouton("activer", "Afficher la fenêtre");
+                    h += &bouton("reunir", "Rattacher ici");
+                } else {
+                    h += &bouton("seul", "Afficher seul");
+                    h += &bouton("detacher", "Détacher en fenêtre");
+                    h += &bouton("placer", "Répartir…");
+                }
                 h += &bouton("onglets", "Gérer les onglets…");
-                if !p.epingles.contains(k) {
+                if !libre && !p.epingles.contains(k) {
                     h += &bouton("fermer", "Fermer l’onglet")
                 }
             }
@@ -106,7 +112,9 @@ impl Atelier {
                         h += "</div>"
                     }
                 }
-                h += &bouton("detacher", "Détacher la section active");
+                if !self.visibles().is_empty() {
+                    h += &bouton("detacher", "Détacher la section active");
+                }
                 h += &bouton("rassembler", "Rattacher les fenêtres");
                 h += &bouton("annuler", "Annuler le dernier changement");
                 h += &bouton("affichage", "Personnaliser…");
@@ -302,6 +310,8 @@ impl Atelier {
                 };
                 return self.detacher(&id, 0, 0);
             }
+            "activer" => return self.activer(k),
+            "reunir" => return self.rattacher(&k, None),
             "rassembler" => return self.tout_rattacher(),
             "annuler" => return self.annuler(),
             "reset" => {

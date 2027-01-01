@@ -122,6 +122,13 @@ pub enum Refus {
     Indisponible,
 }
 
+/// Le produit associe chaque identifiant à son propre cadre de session.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Destination {
+    Bureau,
+    Fenetre(Id),
+}
+
 pub struct Espace {
     sections: Vec<Section>,
     ordre: Vec<Id>,
@@ -188,9 +195,49 @@ impl Espace {
         }
     }
     fn rassembler(&mut self) {
-        self.ordre.append(&mut self.fenetres);
-        self.trier();
+        self.fenetres.clear();
         self.plan = Plan::seul(self.actif);
+        self.avant = None;
+    }
+    fn actualiser_bureau(&mut self) {
+        let visible = |id: &Id| !self.fenetres.contains(id);
+        if !self.ordre.contains(&self.actif) || !visible(&self.actif) {
+            self.actif = self
+                .ordre
+                .iter()
+                .copied()
+                .find(visible)
+                .unwrap_or(self.ordre[0]);
+        }
+        self.plan = if visible(&self.actif) {
+            Plan::seul(self.actif)
+        } else {
+            Plan {
+                forme: Disposition::Seule,
+                vues: Vec::new(),
+            }
+        };
+        self.avant = None;
+    }
+    /// Résoudre chaque clic, même répété. L'hôte doit vérifier le premier
+    /// plan de la fenêtre renvoyée avant d'annoncer l'activation.
+    pub fn activer(&mut self, id: Id) -> Result<Destination, Refus> {
+        if self.masque || self.verrou {
+            return Err(Refus::Confirmation);
+        }
+        self.section(id).ok_or(Refus::Inconnue)?;
+        if self.fenetres.contains(&id) {
+            return Ok(Destination::Fenetre(id));
+        }
+        if !self.ordre.contains(&id) {
+            self.ordre.push(id);
+        }
+        if !self.plan.vues.contains(&id) {
+            self.plan = Plan::seul(id);
+            self.avant = None;
+        }
+        self.actif = id;
+        Ok(Destination::Bureau)
     }
     fn trier(&mut self) {
         self.ordre.sort_by_key(|id| !self.epingles.contains(id))
@@ -204,31 +251,34 @@ impl Espace {
     }
     fn retirer(&mut self, id: Id) -> Result<(), Refus> {
         self.verifier(id)?;
+        if self.fenetres.contains(&id) {
+            return Err(Refus::Indisponible);
+        }
         if self.ordre.len() < 2 {
             return Err(Refus::Derniere);
         }
         self.ordre.retain(|i| *i != id);
-        if self.actif == id {
-            self.actif = self.ordre[0];
-        }
-        self.plan = Plan::seul(self.actif);
-        self.avant = None;
+        self.actualiser_bureau();
         Ok(())
     }
     fn calcul(&self, forme: Disposition) -> Result<Plan, Refus> {
+        if self.plan.vues.is_empty() {
+            return Err(Refus::Indisponible);
+        }
         if forme == Disposition::Seule {
             return Ok(Plan::seul(self.actif));
         }
         if self.section(self.actif).is_none_or(|s| s.sensible) {
             return Err(Refus::Protegee);
         }
-        let vues =
-            std::iter::once(self.actif)
-                .chain(self.ordre.iter().copied().filter(|&id| {
-                    id != self.actif && self.section(id).is_some_and(|s| !s.sensible)
-                }))
-                .take(forme.nombre())
-                .collect::<Vec<_>>();
+        let vues = std::iter::once(self.actif)
+            .chain(self.ordre.iter().copied().filter(|&id| {
+                id != self.actif
+                    && !self.fenetres.contains(&id)
+                    && self.section(id).is_some_and(|s| !s.sensible)
+            }))
+            .take(forme.nombre())
+            .collect::<Vec<_>>();
         if vues.len() != forme.nombre() {
             return Err(Refus::Indisponible);
         }
@@ -242,18 +292,7 @@ impl Espace {
         }
         match g {
             Ouvrir(id) => {
-                self.section(id).ok_or(Refus::Inconnue)?;
-                if self.fenetres.contains(&id) {
-                    return Err(Refus::Indisponible);
-                }
-                if !self.ordre.contains(&id) {
-                    self.ordre.push(id)
-                }
-                if !self.plan.vues.contains(&id) {
-                    self.plan = Plan::seul(id);
-                    self.avant = None
-                }
-                self.actif = id;
+                self.activer(id)?;
             }
             Epingler(id) => {
                 self.verifier(id)?;
@@ -280,14 +319,19 @@ impl Espace {
                 if self.section(id).ok_or(Refus::Inconnue)?.sensible {
                     return Err(Refus::Protegee);
                 }
-                self.retirer(id)?;
-                self.fenetres.push(id)
+                self.verifier(id)?;
+                if self.fenetres.contains(&id) {
+                    return Err(Refus::Inconnue);
+                }
+                self.fenetres.push(id);
+                self.actualiser_bureau();
             }
             Rattacher(id, index) => {
                 if !self.fenetres.contains(&id) {
                     return Err(Refus::Inconnue);
                 }
                 self.fenetres.retain(|i| *i != id);
+                self.ordre.retain(|i| *i != id);
                 self.ordre.insert(index.min(self.ordre.len()), id);
                 self.trier();
                 self.actif = id;
@@ -307,8 +351,11 @@ impl Espace {
                 }
             }
             Reunir => {
-                self.avant = Some(self.plan.clone());
+                let avant = self.plan.clone();
                 self.rassembler();
+                if !avant.vues.is_empty() {
+                    self.avant = Some(avant);
+                }
             }
         }
         Ok(())
