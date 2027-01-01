@@ -128,3 +128,36 @@ fn revalide_chaque_ouverture_sans_doublon_ni_perte_apres_refus() {
     assert_eq!(espace.fenetres(), ["fiche"]);
     assert_eq!(espace.actif(), "liste");
 }
+
+#[test]
+fn pas_de_fenetre_orpheline_si_le_repli_active_une_vue_protegee() {
+    use cadre_ui::{Espace, Refus, Section};
+    let mut espace = Espace::new(&[
+        Section::new("liste", "Liste", "Parc"),
+        Section::new("prive", "Profil", "Accès").sensible(),
+    ])
+    .unwrap();
+    let e = ecran(1, 0, 0, 1280, 720);
+    let cadre = Fenetre {
+        ecran: e,
+        normale: e.zone,
+        agrandie: false,
+    };
+    let mut plan = Bureau {
+        version: 1,
+        principale: cadre,
+        actif: "liste".into(),
+        onglets: [("liste".to_string(), cadre)].into_iter().collect(),
+    };
+    let ouvertures = espace
+        .reprendre_fenetres(&plan, &[e], (280, 180), |_, _| panic!())
+        .unwrap();
+    assert!(ouvertures.is_empty());
+    assert!(espace.fenetres().is_empty());
+    assert_eq!(espace.volets(), ["liste"]);
+    plan.actif = "prive".into();
+    assert_eq!(
+        espace.reprendre_fenetres(&plan, &[e], (280, 180), |_, _| panic!()),
+        Err(Refus::Protegee)
+    );
+}

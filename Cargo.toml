@@ -13,7 +13,6 @@ serde_json = "1"
 
 [dev-dependencies]
 png = "=0.18.1"
-base64 = "0.22"
 sha2 = "0.10"
 
 [profile.dev]
@@ -24,9 +23,12 @@ incremental = false
 crate-type = ["cdylib", "rlib"]
 
 [features]
-atelier = ["dep:wasm-bindgen-cli-support"]
+hote = ["dep:webview2-com", "dep:windows", "dep:sha2"]
+atelier = ["dep:wasm-bindgen-cli-support", "dep:sha2", "dep:base64"]
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+sha2 = { version = "0.10", optional = true }
+base64 = { version = "0.22", optional = true }
 wasm-bindgen-cli-support = { version = "=0.2.130", optional = true }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
@@ -39,5 +41,28 @@ web-sys = { version = "=0.3.107", features = [
 ] }
 
 [[example]]
-name="atelier"
-required-features=["atelier"]
+name = "atelier"
+required-features = ["atelier"]
+
+[[example]]
+name = "glpi"
+required-features = ["atelier"]
+
+[[example]]
+name = "bibliotheque"
+required-features = ["atelier"]
+
+[target.'cfg(target_os = "windows")'.dependencies]
+webview2-com = { version = "=0.39.1", optional = true }
+windows = { version = "=0.62.2", optional = true, features = [
+  "Win32_Foundation", "Win32_Graphics_Gdi", "Win32_System_Com", "Win32_System_LibraryLoader",
+  "Win32_UI_HiDpi", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"
+] }
+
+[[example]]
+name = "windows"
+required-features = ["hote"]
+
+[[example]]
+name = "grille"
+required-features = ["atelier"]

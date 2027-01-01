@@ -18,6 +18,16 @@ Le [Trio](reference/trio-finitions.png) donne la disposition initiale et le [sta
 
 Quand Alt + D ouvre déjà une consultation en lecture seule, conserver cette commande et proposer Alt + Maj + D pour la fenêtre interactive. La flèche sortante sert à détacher, les rectangles superposés à réunir, le rectangle divisé à répartir. Afficher un nom accessible sur les boutons reconstruits.
 
+## Ordre des onglets et maintien des volets
+
+Dans le moteur Rust, `Espace::onglets()` conserve tous les titres ouverts, y compris les fenêtres détachées. Les positions des gestes `Inserer` et `Rattacher` se comptent dans cette barre complète, à partir de zéro. `Espace::onglets_attaches()` donne les titres qui peuvent participer à la mosaïque. Cette liste peut être vide. **Tout réunir** et le masquage rétablissent cet ordre, même si les fenêtres sont parties dans un autre ordre. Un rattachement par glissement utilise la position choisie parmi les onglets visibles, en respectant les épingles.
+
+Par exemple, dans le Trio Inventaire, Fiche et Dépôt, fermer ou détacher l’onglet Suivi laisse les trois volets en place. **Annuler** reste disponible si la disposition précédente ne contient pas Suivi. Une disposition qui le contenait est oubliée pour éviter de rouvrir ou de dupliquer la vue.
+
+Si plusieurs volets sont affichés, `Geste::Rattacher` remet l’onglet dans la barre et conserve le volet actif. En vue simple, l’onglet rattaché redevient actif. L’hôte peut demander explicitement `Geste::Ouvrir` pour afficher l’onglet revenu à la place de la mosaïque.
+
+Les [tests du moteur](tests/contrat.rs) contrôlent ces règles. L’atelier WebAssembly gère ses fenêtres avec le navigateur. Dans chaque application Windows, vérifier aussi le retour du clavier, du filtre et de la saisie après une fermeture système.
+
 ## Exemple d’intégration de WAPTEXT
 
 La [révision de travail 759a75b](https://github.com/M4D135/WAPTEXT/tree/759a75b57d20682ec3f6a37ce6196e6b1543e236) est indépendante des archives de la série 3.5. Le modèle reste utilisable sans ces sources.
@@ -94,7 +104,7 @@ Le [module de reprise](src/reprise.rs) sépare la géométrie des préférences 
 
 ### Atelier web
 
-Le [code de l’atelier](src/atelier/reprise.rs) utilise la clé locale `cadre-ui.fenetres.v1`. Une demande d’accès aux écrans reste un geste volontaire dans **Répartir la fenêtre**. Au démarrage, l’atelier consulte les écrans supplémentaires si l’autorisation est déjà accordée. Sinon il se limite à l’écran accessible. Il ne demande le déplacement de la fenêtre principale que si elle a été ouverte comme fenêtre indépendante. Dans un onglet ordinaire, le navigateur contrôle la fenêtre principale.
+Le [code de l’atelier](src/atelier/reprise.rs) conserve la clé locale `cadre-ui.fenetres.v1` pour le Trio WAPTEXT. Chaque autre produit utilise sa propre clé `cadre-ui.<produit>.v1.fenetres`. Une demande d’accès aux écrans reste un geste volontaire dans **Répartir la fenêtre**. Au démarrage, l’atelier consulte les écrans supplémentaires si l’autorisation est déjà accordée. Sinon il se limite à l’écran accessible. Il ne demande le déplacement de la fenêtre principale que si elle a été ouverte comme fenêtre indépendante. Dans un onglet ordinaire, le navigateur contrôle la fenêtre principale.
 
 L’atelier assimile le remplissage de la zone utile à l’état agrandi. Il conserve les ouvertures bloquées en attente. Choisir **Alt + P → Rouvrir la prochaine fenêtre** pour les autoriser une à une. Le navigateur peut imposer des dimensions et restreindre le stockage local des fichiers ouverts hors ligne.
 

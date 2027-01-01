@@ -1,4 +1,8 @@
-# Reprendre la nouvelle interface WAPTEXT
+# Intégrer Cadre UI
+
+Pour une nouvelle interface, suivre le [guide du bureau commun](BUREAU.md), le [guide de la grille](GRILLE.md) et la [construction de l’hôte Windows](WINDOWS.md). Les menus, la barre d’onglets et la navigation sont produits à partir de la liste des sections. Pour reprendre à l’identique le relevé WAPTEXT, utiliser le parcours ci-dessous.
+
+## Reprendre l’interface WAPTEXT
 
 Le [Trio avec finitions](reference/trio-finitions.png) est le point de comparaison visuelle de WAPTEXT, GLPI Pilot, Relais et des futurs logiciels. Les commandes et les permissions viennent du produit. Le code de rendu et de placement est en Rust. Les gabarits HTML et la feuille de style proviennent du rendu WAPTEXT sur le parc fictif.
 
@@ -13,7 +17,7 @@ Ouvrir le fichier dans Chromium, zone de contenu de 1 920 × 1 080 px, zoom 100 
 
 La capture approuvée provient de la console WAPTEXT au commit `67cd90e23247485b0daeb840901e5ce6bbfb5a7c`. Les composants ont été extraits à partir de la révision `a12c360a040b8e2cff26dbc9a9411c5e5530057e`. Pour rejouer le scénario dans WAPTEXT, ouvrir l’inventaire des 2 844 postes fictifs, activer la septième ligne sans la cocher, visiter la fiche, charger les 14 paquets fictifs, passer par le suivi puis revenir à l’inventaire et choisir **Répartir → Trio**. Le relevé date du 1er janvier 2027 à 10 h 17 min 46 s, heure de Paris.
 
-## Intégrer le composant
+## Intégrer le rendu de référence
 
 ```toml
 [dependencies]

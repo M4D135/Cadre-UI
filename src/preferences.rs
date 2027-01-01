@@ -82,20 +82,9 @@ pub fn deplacer(liste: &mut Vec<String>, id: &str, position: usize) {
     }
 }
 impl Preferences {
-    /// Le dépôt avant un onglet épinglé épingle la vue déplacée, et inversement.
+    /// L'épingle est explicite. La position vise la barre des onglets ouverts.
     pub fn inserer(&mut self, id: &str, position: usize) {
-        if !self.onglets.iter().any(|k| k == id) {
-            return;
-        }
-        let epingle = self.epingles.contains(id);
-        let bord = self.epingles.len() - usize::from(epingle);
-        if position < bord {
-            self.epingles.insert(id.into());
-        }
-        if position > bord {
-            self.epingles.remove(id);
-        }
-        deplacer(&mut self.onglets, id, position);
+        let _ = self.geste(&mut String::new(), &[], crate::Geste::Inserer(id, position));
     }
     pub fn verifier(&mut self, r: &Registre) {
         if self.ligne != 0 {
@@ -152,5 +141,102 @@ impl Preferences {
         serde_json::to_string(&propre)
             .ok()
             .filter(|s| s.len() <= 65536)
+    }
+}
+
+impl Preferences {
+    /// Le bureau interactif ne reçoit que des vues ordinaires déjà autorisées.
+    /// Les fenêtres et la vue active appartiennent à la session, jamais au profil.
+    /// La session conserve le profil précédent pour annuler. Sans historique
+    /// de session, Geste::Annuler retourne Refus::Indisponible.
+    pub fn geste(
+        &mut self,
+        actif: &mut String,
+        sorties: &[&str],
+        geste: crate::Geste<&str>,
+    ) -> Result<(), crate::Refus> {
+        use crate::{Disposition, Espace, Geste, Plan, Refus, Section};
+        let sections: Vec<_> = self
+            .onglets
+            .iter()
+            .map(|k| Section::new(k.as_str(), "", ""))
+            .collect();
+        let mut e = Espace::new(&sections)?;
+        e.ordre.retain(|k| !self.fermes.contains(*k));
+        e.epingles = e
+            .ordre
+            .iter()
+            .copied()
+            .filter(|k| self.epingles.contains(*k))
+            .collect();
+        e.fenetres = sorties.to_vec();
+        if sorties
+            .iter()
+            .enumerate()
+            .any(|(i, k)| !e.ordre.contains(k) || sorties[..i].contains(k))
+        {
+            return Err(Refus::Inconnue);
+        }
+        e.actualiser_barre();
+        e.actif = e
+            .attaches
+            .iter()
+            .copied()
+            .find(|k| *k == actif)
+            .or_else(|| e.attaches.first().copied())
+            .or_else(|| e.ordre.first().copied())
+            .ok_or(Refus::Derniere)?;
+        let d = Disposition::MENU
+            .get(self.disposition as usize)
+            .ok_or(Refus::Indisponible)?
+            .0;
+        let vues: Vec<_> = self
+            .volets
+            .iter()
+            .map(String::as_str)
+            .filter(|k| e.attaches.contains(k))
+            .take(d.nombre())
+            .collect();
+        e.plan = if e.attaches.is_empty() {
+            Plan::vide()
+        } else if vues.len() == d.nombre() && vues.contains(&e.actif) {
+            Plan { forme: d, vues }
+        } else {
+            Plan::seul(e.actif)
+        };
+        let priorite: Vec<_> = self.volets.iter().map(String::as_str).collect();
+        e.appliquer_avec_ordre(geste, &priorite)?;
+        let ordre: Vec<_> = e.ordre.iter().map(|k| k.to_string()).collect();
+        let epingles = e.epingles.iter().map(|k| k.to_string()).collect();
+        let plan = e.disposition();
+        let visibles: Vec<_> = e.volets().iter().map(|k| k.to_string()).collect();
+        let courant = e.actif().to_string();
+        let change_plan = !matches!(geste, Geste::Inserer(..) | Geste::Epingler(_));
+        self.fermes = self
+            .onglets
+            .iter()
+            .filter(|k| !ordre.contains(k))
+            .cloned()
+            .collect();
+        let mut ordre = ordre;
+        ordre.extend(
+            self.onglets
+                .iter()
+                .filter(|k| self.fermes.contains(*k))
+                .cloned(),
+        );
+        self.onglets = ordre;
+        self.epingles = epingles;
+        if change_plan {
+            self.disposition = Disposition::MENU
+                .iter()
+                .position(|(d, _)| *d == plan)
+                .unwrap() as u8;
+            for k in visibles.iter().rev() {
+                deplacer(&mut self.volets, k, 0);
+            }
+        }
+        *actif = courant;
+        Ok(())
     }
 }

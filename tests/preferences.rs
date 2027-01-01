@@ -79,14 +79,22 @@ fn les_permutations_preservent_les_onglets() {
     assert_eq!(r.onglets, r.volets)
 }
 #[test]
-fn deplacer_entre_les_zones_epinglees_et_libres() {
+fn deplacer_ne_change_pas_les_epingles() {
     let r = registre();
     let mut p = Preferences::lire(r#"{"epingles":["liste"],"ligne":900}"#, &r).unwrap();
     assert_eq!(p.ligne, 56);
     p.inserer("depot", 0);
     p.verifier(&r);
+    assert_eq!(p.onglets, ["liste", "depot", "fiche"]);
+    assert!(!p.epingles.contains("depot"));
+    let mut actif = String::from("liste");
+    p.geste(&mut actif, &[], cadre_ui::Geste::Epingler("depot"))
+        .unwrap();
+    p.inserer("depot", 0);
     assert_eq!(p.onglets, ["depot", "liste", "fiche"]);
     assert!(p.epingles.contains("depot"));
+    p.geste(&mut actif, &[], cadre_ui::Geste::Epingler("depot"))
+        .unwrap();
     p.inserer("depot", 2);
     p.verifier(&r);
     assert_eq!(p.onglets, r.onglets);

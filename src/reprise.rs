@@ -121,7 +121,7 @@ impl Fenetre {
     }
 }
 
-impl crate::Espace {
+impl<'a> crate::Espace<&'a str> {
     /// Adapter une sauvegarde au registre actuel. Appeler au démarrage sur
     /// l'espace déjà autorisé, avant de créer les cadres. Un refus de l'hôte
     /// laisse la section dans le bureau, à son rang. Ne pas rejouer d'action.
@@ -130,13 +130,22 @@ impl crate::Espace {
         plan: &Bureau,
         ecrans: &[Ecran],
         minimum: (i32, i32),
-        mut ouvrir: impl FnMut(crate::Id, Fenetre) -> bool,
-    ) -> Result<Vec<crate::Id>, crate::Refus> {
+        mut ouvrir: impl FnMut(&'a str, Fenetre) -> bool,
+    ) -> Result<Vec<&'a str>, crate::Refus> {
         if self.masque || self.verrou {
             return Err(crate::Refus::Confirmation);
         }
         if plan.version != 1 || !plan.principale.valide() {
             return Err(crate::Refus::Indisponible);
+        }
+        // Une vue protégée doit rester seule. Ne pas créer de fenêtre système
+        // qu'une activation ou un repli du modèle rappellerait immédiatement.
+        if self
+            .sections
+            .iter()
+            .any(|s| s.sensible && (s.id == self.actif || s.id == plan.actif))
+        {
+            return Err(crate::Refus::Protegee);
         }
         let mut reprises = Vec::new();
         for id in self.ordre.clone() {
@@ -150,8 +159,10 @@ impl crate::Espace {
             else {
                 continue;
             };
-            if ouvrir(id, f) {
-                self.appliquer(crate::Geste::Detacher(id))?;
+            let mut suivant = self.clone();
+            suivant.appliquer(crate::Geste::Detacher(id))?;
+            if suivant.fenetres.contains(&id) && ouvrir(id, f) {
+                *self = suivant;
                 reprises.push(id)
             }
         }

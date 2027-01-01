@@ -1,5 +1,7 @@
 # Personnaliser le bureau Trio
 
+Le [bureau commun](BUREAU.md) propose également GLPI Pilot et Bibliothèque. Les réglages de chaque produit ont une clé distincte. Un déplacement respecte la zone des épingles. Pour changer de zone, choisir explicitement **Épingler** ou **Désépingler**.
+
 Le premier lancement montre le [Trio de référence](reference/trio-finitions.png). Les changements sont locaux. **Affichage → Restaurer le Trio d’origine** remet les groupes, les colonnes, les volets, les onglets et le thème à leur place. Les trois sauvegardes restent disponibles.
 
 ## Essayer la version interactive

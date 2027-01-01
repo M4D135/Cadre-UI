@@ -1,7 +1,7 @@
 //! Atelier hors ligne. Cette couche ne possède aucun canal de commande métier.
 use crate::{
     preferences::{deplacer, Preferences, Registre},
-    Disposition,
+    Disposition, Geste,
 };
 use std::cell::RefCell;
 use std::collections::BTreeMap;
@@ -9,10 +9,10 @@ use wasm_bindgen::{prelude::*, JsCast};
 use web_sys::{Document, Element as El, Event, HtmlElement, KeyboardEvent, MouseEvent, Window};
 mod fenetre;
 mod gestes;
+mod grille;
 mod menus;
 mod reprise;
 
-const CLE: &str = "cadre-ui.trio.v1";
 thread_local! {static APP:RefCell<Option<Atelier>>=const{RefCell::new(None)};}
 fn win() -> Window {
     web_sys::window().unwrap()
@@ -59,15 +59,15 @@ fn msg(s: &str) {
 // Le gabarit contient aussi les raccourcis repliés. Seule la rangée qui tient
 // dans le volet reste ouverte. Aucune information du parc n'est demandée.
 fn raccourcis() {
-    let Some(plus) = tous("#machineViewsMore").pop() else {
+    let Some(plus) = tous("[data-deplier]").pop() else {
         return;
     };
-    let liste = tous("#machineChips .pc-chip");
+    let liste = tous("[data-raccourcis] [data-raccourci]");
     let ouvert = attr(&plus, "aria-expanded") == "true";
     for item in &liste {
         bascule(item, "hidden", false);
     }
-    let top = el("#machineChips").get_bounding_client_rect().top();
+    let top = el("[data-raccourcis]").get_bounding_client_rect().top();
     let visibles = liste
         .iter()
         .take_while(|item| item.get_bounding_client_rect().top() < top + 1.)
@@ -89,7 +89,7 @@ fn raccourcis() {
     bascule(&plus, "hidden", reste == 0 && !ouvert);
     def(&plus, "aria-label", &nom);
     def(&plus, "title", &nom);
-    el("#machineViewsMore span").set_text_content(Some(&label));
+    el("[data-deplier] span").set_text_content(Some(&label));
 }
 fn creer(tag: &str, classe: &str) -> El {
     let e = doc().create_element(tag).unwrap();
@@ -104,6 +104,12 @@ fn cle(n: &El) -> String {
 }
 fn tab(id: &str) -> El {
     el(&format!("#deskTabs [data-tab-id='{id}']"))
+}
+fn panneau(id: &str) -> El {
+    doc()
+        .get_element_by_id(&format!("vue-{id}"))
+        .or_else(|| doc().get_element_by_id(id))
+        .expect("Vue déclarée absente")
 }
 fn titre(id: &str) -> String {
     let b = &liste(&tab(id), "[data-tab-key]")[0];
@@ -131,6 +137,8 @@ fn ecouter(d: &web_sys::EventTarget, n: &str, f: impl Fn(&mut Atelier, Event) + 
     let _ = cb.into_js_value();
 }
 struct Atelier {
+    grilles: Vec<grille::Vue>,
+    stockage: String,
     origine: Preferences,
     r: Registre,
     p: Preferences,
@@ -146,7 +154,12 @@ struct Atelier {
 impl Atelier {
     fn defaut(r: &Registre) -> Preferences {
         let mut p = Preferences::default();
-        p.epingles.insert("Postes".into());
+        if let Some(id) = r.onglets.first() {
+            p.epingles.insert(id.clone());
+        }
+        if r.onglets.len() < 3 {
+            p.disposition = 4;
+        }
         for e in tous("#nav .wx-disclosure") {
             if attr(&e, "aria-expanded") == "false" {
                 p.reduits.insert(attr(&e, "aria-controls"));
@@ -158,7 +171,10 @@ impl Atelier {
     fn init() -> Self {
         let mut r = Registre {
             onglets: tous("#deskTabs [data-tab-id]").iter().map(cle).collect(),
-            volets: vec!["Postes".into(), "Accueil".into(), "Depot".into()],
+            volets: tous("#deskStage [data-pane]")
+                .iter()
+                .map(|n| attr(n, "data-pane"))
+                .collect(),
             groupes: tous("#nav .wx-disclosure")
                 .iter()
                 .map(|n| attr(n, "aria-controls"))
@@ -170,8 +186,8 @@ impl Atelier {
                 r.volets.push(id.clone())
             }
         }
-        for id in ["machineTable", "depotTable"] {
-            let t = el(&format!("#{id}"));
+        for t in tous("table[data-grille][id]") {
+            let id = t.id();
             let cols = liste(&t, "col");
             let noms: Vec<_> = cols.iter().map(|n| attr(n, "data-column")).collect();
             for col in &cols {
@@ -184,16 +200,15 @@ impl Atelier {
                     }
                 }
             }
-            r.colonnes.insert(
-                id.into(),
-                noms.into_iter().filter(|n| !n.is_empty()).collect(),
-            );
+            r.colonnes
+                .insert(id, noms.into_iter().filter(|n| !n.is_empty()).collect());
         }
         let origine = Self::defaut(&r);
         for d in tous("#deskTree details") {
             bascule(&d, "data-defaut", d.has_attribute("open"))
         }
-        let p = lire(CLE, &r).unwrap_or_else(|| origine.clone());
+        let stockage = format!("cadre-ui.{}.v1", attr(&el("body"), "data-produit"));
+        let p = lire(&stockage, &r).unwrap_or_else(|| origine.clone());
         let actif = p
             .volets
             .iter()
@@ -201,6 +216,8 @@ impl Atelier {
             .cloned()
             .unwrap();
         Self {
+            grilles: grille::charger(),
+            stockage,
             origine,
             r,
             p,
@@ -226,9 +243,57 @@ impl Atelier {
         }
         self.avant = Some(std::mem::replace(&mut self.p, p));
         self.afficher();
-        if !self.sauver(CLE) {
+        if !self.sauver(&self.stockage) {
             msg("Stockage indisponible. Réglages conservés jusqu’à la fermeture.")
         }
+    }
+    fn agir(&mut self, geste: Geste<&str>) -> bool {
+        let mut p = self.p.clone();
+        let sorties: Vec<_> = self.fenetres.keys().map(String::as_str).collect();
+        let actif = self.actif.clone();
+        if let Err(refus) = p.geste(&mut self.actif, &sorties, geste) {
+            msg(match refus {
+                crate::Refus::Protegee => "Désépinglez cet onglet avant de le fermer.",
+                crate::Refus::Derniere => "Gardez au moins un onglet.",
+                _ => "Ce geste est indisponible.",
+            });
+            return false;
+        }
+        if let Geste::Repartir(d) = geste {
+            p.separation = if d == Disposition::DeuxTiers {
+                667
+            } else {
+                500
+            };
+            p.hauteur = 500;
+        }
+        if matches!(geste, Geste::Detacher(_) | Geste::Rattacher(..)) {
+            // Un instantané qui fermerait un onglet détaché invaliderait le retour.
+            if let Geste::Detacher(id) = geste {
+                if self.avant.as_ref().is_some_and(|a| {
+                    a.fermes.contains(id)
+                        || a.onglets.iter().all(|k| {
+                            k == id || a.fermes.contains(k) || self.fenetres.contains_key(k)
+                        })
+                }) {
+                    self.avant = None;
+                }
+            }
+            self.p = p;
+        } else if p != self.p {
+            self.appliquer(p)
+        } else if self.actif != actif {
+            self.placer()
+        }
+        true
+    }
+    fn barre(&self) -> Vec<String> {
+        self.p
+            .onglets
+            .iter()
+            .filter(|id| !self.p.fermes.contains(*id))
+            .cloned()
+            .collect()
     }
     fn visibles(&self) -> Vec<String> {
         self.p
@@ -291,7 +356,7 @@ impl Atelier {
                     "d",
                     if libre {
                         crate::icones::DETACHER
-                    } else if p.epingles.contains(id) == (id == "Postes") {
+                    } else if p.epingles.contains(id) == self.origine.epingles.contains(id) {
                         &base
                     } else {
                         icone
@@ -311,25 +376,7 @@ impl Atelier {
         );
         bascule(&b, "data-compact", p.compact);
 
-        bascule(&el("body>aside"), "hidden", !p.navigation);
         bascule(&b, "data-droite", p.droite);
-        let bouton = el("#toggleNav");
-        def(
-            &bouton,
-            "aria-expanded",
-            if p.navigation { "true" } else { "false" },
-        );
-        for champ in ["title", "aria-label"] {
-            def(
-                &bouton,
-                champ,
-                if p.navigation {
-                    "Masquer le menu"
-                } else {
-                    "Afficher le menu"
-                },
-            );
-        }
         bascule(&el("#deskTree"), "hidden", !p.perimetre);
         bascule(&el(".dk-quick"), "hidden", !p.outils);
         if p.arbre > 0 {
@@ -391,7 +438,38 @@ impl Atelier {
         }
         self.placer()
     }
+    fn navigation(&self) {
+        let b = el("body");
+        let petit = b.has_attribute("data-bureau") && b.client_width() <= 760;
+        if !petit {
+            bascule(&b, "data-tiroir", false);
+        }
+        let visible = if petit {
+            b.has_attribute("data-tiroir")
+        } else {
+            self.p.navigation
+        };
+        bascule(&el("body>aside"), "hidden", !visible);
+        let bouton = el("#toggleNav");
+        def(
+            &bouton,
+            "aria-expanded",
+            if visible { "true" } else { "false" },
+        );
+        for champ in ["title", "aria-label"] {
+            def(
+                &bouton,
+                champ,
+                if visible {
+                    "Masquer le menu"
+                } else {
+                    "Afficher le menu"
+                },
+            );
+        }
+    }
     fn placer(&mut self) {
+        self.navigation();
         let b = el("body");
         let p = &self.p;
         css(
@@ -408,6 +486,12 @@ impl Atelier {
         );
         let arbre = el("#deskTree").get_bounding_client_rect();
         let sep = el("[data-sep=arbre]");
+        def(&sep, "aria-valuenow", &arbre.height().round().to_string());
+        def(
+            &el("[data-sep=nav]"),
+            "aria-valuenow",
+            &p.largeur.to_string(),
+        );
         bascule(&sep, "hidden", arbre.height() == 0.);
         css(&sep, "top", &format!("{}px", arbre.bottom()));
         bascule(
@@ -483,31 +567,27 @@ impl Atelier {
             self.actif = ids[0].clone()
         }
         let mut disp = Disposition::MENU[self.p.disposition as usize].0;
-        if ids.len() < disp.nombre() || main.width() < 680. || main.bottom() - haut < 260. {
+        let etroit =
+            !self.grilles.is_empty() && (main.width() < 860. || main.bottom() - haut < 440.);
+        if etroit || ids.len() < disp.nombre() || main.width() < 680. || main.bottom() - haut < 260.
+        {
             disp = Disposition::Seule
         }
         if !ids[..disp.nombre()].contains(&self.actif) {
             deplacer(&mut ids, &self.actif, 0)
         }
         ids.truncate(disp.nombre());
+        bascule(&b, "data-seule", disp == Disposition::Seule);
         for n in tous("main .page.dk-pane") {
-            bascule(&n, "hidden", !ids.contains(&n.id()))
+            let id = n.get_attribute("data-vue").unwrap_or_else(|| n.id());
+            bascule(&n, "hidden", !ids.contains(&id))
         }
-        let nom = if self.actif == "Postes" {
-            "Postes".into()
-        } else {
-            titre(&self.actif)
-        };
+        let onglet = tab(&self.actif);
+        let nom = onglet
+            .get_attribute("data-titre")
+            .unwrap_or_else(|| titre(&self.actif));
         el("#title").set_text_content(Some(&nom));
-        let groupe = match self.actif.as_str() {
-            "Depot" | "Applications" => "Paquets",
-            "Lots" | "wads" => "Déploiement",
-            "Annuaire" => "Annuaire",
-            "Operations" => "Suivi",
-            "Requetes" => "Serveur WAPT",
-            _ => "Parc",
-        };
-        el("#section").set_text_content(Some(groupe));
+        el("#section").set_text_content(Some(&attr(&onglet, "data-menu")));
         for n in tous("#nav [data-go]") {
             if attr(&n, "data-go") == self.actif {
                 def(&n, "aria-current", "page")
@@ -534,7 +614,7 @@ impl Atelier {
                 axe(r.right(), x) - g,
                 axe(r.bottom(), y) - h
             );
-            let pane = el(&format!("#{id}"));
+            let pane = panneau(id);
             def(&pane, "style", &style);
             bascule(&pane, "inert", !actif);
             let cell = creer(
@@ -627,8 +707,9 @@ impl Atelier {
             let start = if disp == Disposition::Trio { x } else { 0. };
             sep("y", start, y, 1. - start, 0.)
         }
-        if ids.iter().any(|id| id == "Postes") {
-            raccourcis();
+        raccourcis();
+        for g in &mut self.grilles {
+            g.afficher(&self.p)
         }
     }
 }
@@ -637,7 +718,11 @@ fn initialiser() {
     let mut a = Atelier::init();
     a.afficher();
     if a.p == a.origine {
-        if let Some(e) = tous("[data-activer=Accueil]").first() {
+        let id = attr(&el("body"), "data-survol-initial");
+        if let Some(e) = tous("[data-activer]")
+            .iter()
+            .find(|e| attr(e, "data-activer") == id)
+        {
             bascule(e, "data-survol", true);
         }
     }

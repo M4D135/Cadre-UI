@@ -10,15 +10,15 @@ pub mod reprise;
 pub type Id = &'static str;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub struct Section {
-    pub id: Id,
+pub struct Section<K = Id> {
+    pub id: K,
     pub titre: &'static str,
     pub menu: &'static str,
     /// Une section sensible reste seule dans la fenêtre principale.
     pub sensible: bool,
 }
-impl Section {
-    pub const fn new(id: Id, titre: &'static str, menu: &'static str) -> Self {
+impl<'a> Section<&'a str> {
+    pub const fn new(id: &'a str, titre: &'static str, menu: &'static str) -> Self {
         Self {
             id,
             titre,
@@ -89,12 +89,18 @@ impl Disposition {
     }
 }
 #[derive(Clone, PartialEq, Debug)]
-struct Plan {
+struct Plan<K = Id> {
     forme: Disposition,
-    vues: Vec<Id>,
+    vues: Vec<K>,
 }
-impl Plan {
-    fn seul(id: Id) -> Self {
+impl<K> Plan<K> {
+    fn vide() -> Self {
+        Self {
+            forme: Disposition::Seule,
+            vues: Vec::new(),
+        }
+    }
+    fn seul(id: K) -> Self {
         Self {
             forme: Disposition::Seule,
             vues: vec![id],
@@ -103,13 +109,13 @@ impl Plan {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Geste {
-    Ouvrir(Id),
-    Epingler(Id),
-    Fermer(Id),
-    Inserer(Id, usize),
-    Detacher(Id),
-    Rattacher(Id, usize),
+pub enum Geste<K = Id> {
+    Ouvrir(K),
+    Epingler(K),
+    Fermer(K),
+    Inserer(K, usize),
+    Detacher(K),
+    Rattacher(K, usize),
     Repartir(Disposition),
     Annuler,
     Reunir,
@@ -123,27 +129,30 @@ pub enum Refus {
     Indisponible,
 }
 
-/// Le produit associe chaque identifiant à son propre cadre de session.
+/// Une sélection dans la barre peut rappeler une fenêtre déjà détachée.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Destination {
+pub enum Destination<K = Id> {
     Bureau,
-    Fenetre(Id),
+    Fenetre(K),
 }
 
-pub struct Espace {
-    sections: Vec<Section>,
-    ordre: Vec<Id>,
-    epingles: Vec<Id>,
-    fenetres: Vec<Id>,
-    actif: Id,
-    plan: Plan,
-    avant: Option<Plan>,
+#[derive(Clone)]
+pub struct Espace<K = Id> {
+    sections: Vec<Section<K>>,
+    // Les fenêtres détachées conservent leur position dans la barre complète.
+    ordre: Vec<K>,
+    attaches: Vec<K>,
+    epingles: Vec<K>,
+    fenetres: Vec<K>,
+    actif: K,
+    plan: Plan<K>,
+    avant: Option<Plan<K>>,
     verrou: bool,
     masque: bool,
 }
-impl Espace {
+impl<'a> Espace<&'a str> {
     /// Fournir exclusivement les sections autorisées pour cette session.
-    pub fn new(sections: &[Section]) -> Result<Self, Refus> {
+    pub fn new(sections: &[Section<&'a str>]) -> Result<Self, Refus> {
         let actif = sections.first().ok_or(Refus::Inconnue)?.id;
         let mut ordre = vec![];
         for s in sections {
@@ -154,6 +163,7 @@ impl Espace {
         }
         Ok(Self {
             sections: sections.to_vec(),
+            attaches: ordre.clone(),
             ordre,
             epingles: vec![actif],
             fenetres: vec![],
@@ -164,25 +174,30 @@ impl Espace {
             masque: false,
         })
     }
-    pub fn actif(&self) -> Id {
+    pub fn actif(&self) -> &'a str {
         self.actif
     }
-    pub fn onglets(&self) -> &[Id] {
+    /// Tous les onglets ouverts, y compris les raccourcis des fenêtres détachées.
+    pub fn onglets(&self) -> &[&'a str] {
         &self.ordre
     }
-    pub fn fenetres(&self) -> &[Id] {
+    /// Sous-ensemble qui peut participer à la mosaïque du bureau.
+    pub fn onglets_attaches(&self) -> &[&'a str] {
+        &self.attaches
+    }
+    pub fn fenetres(&self) -> &[&'a str] {
         &self.fenetres
     }
-    pub fn volets(&self) -> &[Id] {
+    pub fn volets(&self) -> &[&'a str] {
         &self.plan.vues
     }
     pub fn disposition(&self) -> Disposition {
         self.plan.forme
     }
-    pub fn section(&self, id: Id) -> Option<Section> {
+    pub fn section(&self, id: &'a str) -> Option<Section<&'a str>> {
         self.sections.iter().copied().find(|s| s.id == id)
     }
-    pub fn epingle(&self, id: Id) -> bool {
+    pub fn epingle(&self, id: &'a str) -> bool {
         self.epingles.contains(&id)
     }
     pub fn confirmation(&mut self, active: bool) {
@@ -197,73 +212,90 @@ impl Espace {
     }
     fn rassembler(&mut self) {
         self.fenetres.clear();
+        self.actualiser_barre();
         self.plan = Plan::seul(self.actif);
-        self.avant = None;
     }
-    fn actualiser_bureau(&mut self) {
-        let visible = |id: &Id| !self.fenetres.contains(id);
-        if !self.ordre.contains(&self.actif) || !visible(&self.actif) {
-            self.actif = self
-                .ordre
-                .iter()
-                .copied()
-                .find(visible)
-                .unwrap_or(self.ordre[0]);
-        }
-        self.plan = if visible(&self.actif) {
-            Plan::seul(self.actif)
-        } else {
-            Plan {
-                forme: Disposition::Seule,
-                vues: Vec::new(),
-            }
-        };
-        self.avant = None;
+    fn actualiser_barre(&mut self) {
+        self.ordre.sort_by_key(|id| !self.epingles.contains(id));
+        self.attaches.clone_from(&self.ordre);
+        self.attaches.retain(|id| !self.fenetres.contains(id));
     }
-    /// Résoudre chaque clic, même répété. L'hôte doit vérifier le premier
-    /// plan de la fenêtre renvoyée avant d'annoncer l'activation.
-    pub fn activer(&mut self, id: Id) -> Result<Destination, Refus> {
-        if self.masque || self.verrou {
+    fn inserer(&mut self, id: &'a str, index: usize) {
+        self.ordre.retain(|&k| k != id);
+        self.ordre.insert(index.min(self.ordre.len()), id);
+        self.actualiser_barre();
+    }
+    fn verifier(&self, id: &'a str) -> Result<(), Refus> {
+        self.ordre
+            .contains(&id)
+            .then_some(())
+            .ok_or(Refus::Inconnue)
+    }
+    /// Un titre détaché cible sa fenêtre sans perturber le bureau.
+    pub fn activer(&mut self, id: &'a str) -> Result<Destination<&'a str>, Refus> {
+        if self.verrou || self.masque {
             return Err(Refus::Confirmation);
         }
-        self.section(id).ok_or(Refus::Inconnue)?;
+        let section = self.section(id).ok_or(Refus::Inconnue)?;
         if self.fenetres.contains(&id) {
             return Ok(Destination::Fenetre(id));
         }
         if !self.ordre.contains(&id) {
             self.ordre.push(id);
+            self.actualiser_barre();
         }
         if !self.plan.vues.contains(&id) {
             self.plan = Plan::seul(id);
             self.avant = None;
         }
         self.actif = id;
+        if section.sensible {
+            self.rassembler();
+            self.avant = None;
+        }
         Ok(Destination::Bureau)
     }
-    fn trier(&mut self) {
-        self.ordre.sort_by_key(|id| !self.epingles.contains(id))
-    }
-    fn verifier(&self, id: Id) -> Result<(), Refus> {
-        if self.ordre.contains(&id) {
-            Ok(())
-        } else {
-            Err(Refus::Inconnue)
-        }
-    }
-    fn retirer(&mut self, id: Id) -> Result<(), Refus> {
+    fn retirer(&mut self, id: &'a str, detacher: bool) -> Result<(), Refus> {
         self.verifier(id)?;
         if self.fenetres.contains(&id) {
-            return Err(Refus::Indisponible);
+            return Err(if detacher {
+                Refus::Inconnue
+            } else {
+                Refus::Indisponible
+            });
         }
-        if self.ordre.len() < 2 {
-            return Err(Refus::Derniere);
+        if detacher {
+            self.fenetres.push(id);
+        } else {
+            if self.ordre.len() < 2 {
+                return Err(Refus::Derniere);
+            }
+            self.ordre.retain(|&k| k != id);
         }
-        self.ordre.retain(|i| *i != id);
-        self.actualiser_bureau();
+        self.actualiser_barre();
+        if self.attaches.is_empty() {
+            self.actif = self.ordre[0];
+            self.plan = Plan::vide();
+            self.avant = None;
+            return Ok(());
+        }
+        if self.actif == id {
+            self.actif = self.attaches[0];
+            if self.section(self.actif).is_some_and(|s| s.sensible) {
+                self.rassembler();
+                self.avant = None;
+            }
+        }
+        if self.plan.vues.contains(&id) {
+            self.plan = Plan::seul(self.actif);
+            self.avant = None;
+        } else if self.avant.as_ref().is_some_and(|p| p.vues.contains(&id)) {
+            self.avant = None;
+        }
         Ok(())
     }
-    fn calcul(&self, forme: Disposition) -> Result<Plan, Refus> {
-        if self.plan.vues.is_empty() {
+    fn calcul(&self, forme: Disposition, priorite: &[&str]) -> Result<Plan<&'a str>, Refus> {
+        if self.attaches.is_empty() {
             return Err(Refus::Indisponible);
         }
         if forme == Disposition::Seule {
@@ -272,12 +304,17 @@ impl Espace {
         if self.section(self.actif).is_none_or(|s| s.sensible) {
             return Err(Refus::Protegee);
         }
+        let mut autres: Vec<_> = self
+            .attaches
+            .iter()
+            .copied()
+            .filter(|&id| id != self.actif && self.section(id).is_some_and(|s| !s.sensible))
+            .collect();
+        if !priorite.is_empty() {
+            autres.sort_by_key(|id| priorite.iter().position(|k| k == id).unwrap_or(usize::MAX));
+        }
         let vues = std::iter::once(self.actif)
-            .chain(self.ordre.iter().copied().filter(|&id| {
-                id != self.actif
-                    && !self.fenetres.contains(&id)
-                    && self.section(id).is_some_and(|s| !s.sensible)
-            }))
+            .chain(autres)
             .take(forme.nombre())
             .collect::<Vec<_>>();
         if vues.len() != forme.nombre() {
@@ -286,7 +323,16 @@ impl Espace {
         Ok(Plan { forme, vues })
     }
     /// Un seul chemin pour les gestes du clavier, des menus et du glisser-déposer.
-    pub fn appliquer(&mut self, g: Geste) -> Result<(), Refus> {
+    pub fn appliquer(&mut self, g: Geste<&'a str>) -> Result<(), Refus> {
+        self.appliquer_avec_ordre(g, &[])
+    }
+    /// Pour la répartition, les volets peuvent suivre un ordre distinct de la barre.
+    /// Les clés absentes, protégées, fermées ou détachées ne sont jamais ajoutées.
+    pub fn appliquer_avec_ordre(
+        &mut self,
+        g: Geste<&'a str>,
+        priorite: &[&str],
+    ) -> Result<(), Refus> {
         use Geste::*;
         if self.masque || self.verrou {
             return Err(Refus::Confirmation);
@@ -302,45 +348,40 @@ impl Espace {
                 } else {
                     self.epingles.push(id)
                 }
-                self.trier()
+                self.actualiser_barre()
             }
             Fermer(id) => {
                 if self.epingle(id) {
                     return Err(Refus::Protegee);
                 }
-                self.retirer(id)?
+                self.retirer(id, false)?
             }
             Inserer(id, index) => {
                 self.verifier(id)?;
-                self.ordre.retain(|i| *i != id);
-                self.ordre.insert(index.min(self.ordre.len()), id);
-                self.trier()
+                self.inserer(id, index)
             }
             Detacher(id) => {
-                if self.section(id).ok_or(Refus::Inconnue)?.sensible {
+                if self.section(id).ok_or(Refus::Inconnue)?.sensible
+                    || self.section(self.actif).is_some_and(|s| s.sensible)
+                {
                     return Err(Refus::Protegee);
                 }
-                self.verifier(id)?;
-                if self.fenetres.contains(&id) {
-                    return Err(Refus::Inconnue);
-                }
-                self.fenetres.push(id);
-                self.actualiser_bureau();
+                self.retirer(id, true)?
             }
             Rattacher(id, index) => {
                 if !self.fenetres.contains(&id) {
                     return Err(Refus::Inconnue);
                 }
                 self.fenetres.retain(|i| *i != id);
-                self.ordre.retain(|i| *i != id);
-                self.ordre.insert(index.min(self.ordre.len()), id);
-                self.trier();
-                self.actif = id;
-                self.plan = Plan::seul(id);
-                self.avant = None;
+                self.inserer(id, index);
+                if self.plan.forme == Disposition::Seule {
+                    self.actif = id;
+                    self.plan = Plan::seul(id);
+                    self.avant = None;
+                }
             }
             Repartir(forme) => {
-                let plan = self.calcul(forme)?;
+                let plan = self.calcul(forme, priorite)?;
                 if plan != self.plan {
                     self.avant = Some(std::mem::replace(&mut self.plan, plan))
                 }
@@ -352,11 +393,14 @@ impl Espace {
                 }
             }
             Reunir => {
-                let avant = self.plan.clone();
-                self.rassembler();
-                if !avant.vues.is_empty() {
-                    self.avant = Some(avant);
+                if self.plan.forme != Disposition::Seule
+                    || (!self.fenetres.is_empty()
+                        && self.avant.is_none()
+                        && !self.plan.vues.is_empty())
+                {
+                    self.avant = Some(self.plan.clone());
                 }
+                self.rassembler();
             }
         }
         Ok(())
@@ -367,4 +411,9 @@ mod tableau;
 pub use tableau::Tableau;
 #[cfg(all(feature = "atelier", target_arch = "wasm32"))]
 mod atelier;
+pub mod bureau;
+pub mod grille;
 pub mod preferences;
+
+#[cfg(all(windows, feature = "hote"))]
+pub mod hote;

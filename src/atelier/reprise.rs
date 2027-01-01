@@ -6,7 +6,7 @@ use crate::{
     reprise::{Bureau, Ecran, Fenetre},
 };
 use js_sys::{Function, Promise, Reflect};
-const CLE_FENETRES: &str = "cadre-ui.fenetres.v1";
+
 #[derive(Default)]
 pub(super) struct Memoire {
     pub attente: BTreeMap<String, Fenetre>,
@@ -104,6 +104,15 @@ async fn ecrans() -> Option<Vec<Ecran>> {
 }
 
 impl Atelier {
+    fn cle_fenetres(&self) -> String {
+        // Conserver les emplacements du Trio enregistrés avant le bureau partagé.
+        if self.stockage == "cadre-ui.trio.v1" {
+            "cadre-ui.fenetres.v1".into()
+        } else {
+            format!("{}.fenetres", self.stockage)
+        }
+    }
+
     fn capture(&self) -> Option<Bureau> {
         let ancien = self.reprise.precedente.as_ref();
         let principale = mesurer(&win(), ancien.map(|b| &b.principale))?;
@@ -139,7 +148,7 @@ impl Atelier {
         }
         let ok = stockage()
             .zip(plan.enregistrer(&self.r.onglets))
-            .is_some_and(|(s, v)| s.set_item(CLE_FENETRES, &v).is_ok());
+            .is_some_and(|(s, v)| s.set_item(&self.cle_fenetres(), &v).is_ok());
         if ok {
             self.reprise.precedente = Some(plan);
             self.reprise.desactivee = false;
@@ -151,7 +160,7 @@ impl Atelier {
         }
     }
     pub(super) fn oublier(&mut self) {
-        if stockage().is_some_and(|s| s.set_item(CLE_FENETRES, "off").is_ok()) {
+        if stockage().is_some_and(|s| s.set_item(&self.cle_fenetres(), "off").is_ok()) {
             self.reprise = Memoire {
                 desactivee: true,
                 ..Default::default()
@@ -228,7 +237,7 @@ fn avec(f: impl FnOnce(&mut Atelier)) {
 }
 pub(super) fn installer() {
     avec(|a| {
-        let valeur = stockage().and_then(|s| s.get_item(CLE_FENETRES).ok().flatten());
+        let valeur = stockage().and_then(|s| s.get_item(&a.cle_fenetres()).ok().flatten());
         a.reprise.desactivee = valeur.as_deref() == Some("off");
         if let Some(plan) = valeur.and_then(|v| Bureau::lire(&v, &a.r.onglets)) {
             a.reprise.chargement = true;
