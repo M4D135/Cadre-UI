@@ -1,0 +1,74 @@
+name: Windows x64
+on:
+  push:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    name: Grille et hôte Win32
+    runs-on: windows-2025
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Préparer Rust MSVC et WebAssembly
+        run: |
+          rustup default stable-x86_64-pc-windows-msvc
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          rustup target add wasm32-unknown-unknown
+
+      - name: Tests Rust de la grille, du bureau et du rendu
+        run: cargo test --locked --all-features
+
+      - name: Compiler les quatre applications et leurs pages embarquées
+        run: |
+          foreach ($nom in 'grille','glpi','bibliotheque','atelier') {
+            ./windows/Construire.ps1 -Exemple $nom
+          }
+
+      - name: Ouvrir les quatre bureaux dans WebView2 et tester le refus d'une page échangée
+        run: ./windows/Tester-Hote.ps1
+
+      - name: Préparer les scénarios Chromium
+        if: ${{ !cancelled() && hashFiles('target/portable/grille/bureau.html') != '' }}
+        run: |
+          $pages = @{ grille = 'Parc'; glpi = 'GLPI-Pilot'; bibliotheque = 'Bibliotheque'; atelier = 'WAPTEXT' }
+          foreach ($nom in $pages.Keys) {
+            Copy-Item "target/portable/$nom/bureau.html" "target/$($pages[$nom]).html"
+          }
+          "CHROME=$env:ProgramFiles\Google\Chrome\Application\chrome.exe" >> $env:GITHUB_ENV
+          npm install --prefix target --ignore-scripts --no-save --no-audit --no-fund playwright-core@1.62.1
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          "NODE_PATH=$PWD\target\node_modules" >> $env:GITHUB_ENV
+
+      - name: Grille de 10 000 postes hors ligne
+        if: ${{ !cancelled() && env.NODE_PATH != '' }}
+        run: node tests/grille.cjs target
+
+      - name: Fenêtres et préférences de GLPI Pilot, Bibliothèque et WAPTEXT
+        if: ${{ !cancelled() && env.NODE_PATH != '' }}
+        run: node tests/bureau.cjs target
+
+      - name: Conserver les exécutables et les pages testées
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Cadre-UI-Windows-x64
+          path: |
+            target/portable/*/CadreUI.exe
+            target/portable/*/bureau.html
+          if-no-files-found: error
+          retention-days: 7
