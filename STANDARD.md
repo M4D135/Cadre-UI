@@ -1,6 +1,8 @@
 # Contrat d’interface
 
-## Référence visuelle unique
+## Référence de structure et prochaine étape graphique
+
+Décision du 1er janvier 2027. GLPI Pilot prépare le rendu dont WAPTEXT et Relais s’inspireront lorsqu’il sera terminé. Attendre les sources et captures vérifiées sur grand et petit écran. Préserver la structure du Trio et ses gestes. Les mesures et couleurs ci-dessous décrivent le rendu WAPTEXT de départ.
 
 [apres-07-trio.png](reference/apres-07-trio.png) · 1 920 × 1 080 px · taille réelle à 100 % · thème clair. Empreinte SHA-256 `d9149557063416e3145eecff9b96d1952d40011c28a05a974cd334c2c37fea21`. Cette décision de David du 1er janvier 2027 remplace la vue simple à 65 lignes cochées. Celle-ci reste un cas de test de sélection.
 

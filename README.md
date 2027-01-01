@@ -1,6 +1,8 @@
 # Cadre UI
 
-**La référence graphique unique est [apres-07-trio.png](reference/apres-07-trio.png), à 1 920 × 1 080 px.** David l’a désignée le 1er janvier 2027. Ce standard concerne WAPTEXT, GLPI Pilot, Relais et les futures applications.
+**GLPI Pilot est l’application de référence pour la prochaine étape graphique.** Attendre sa révision finalisée et ses captures vérifiées avant d’adapter l’aspect de WAPTEXT et de Relais. Chaque application garde ses fonctions et sa terminologie. Voir le [guide d’intégration](INTEGRATION.md#glpi-pilot-waptext-et-relais).
+
+Le [Trio WAPTEXT](reference/apres-07-trio.png) à 1 920 × 1 080 px fixe l’organisation, les interactions et les pictogrammes de fenêtre. La capture ci-dessous reste le témoin de départ.
 
 ![Trio WAPTEXT avec inventaire à gauche, fiche du poste en haut à droite et dépôt privé en bas à droite](reference/apres-07-trio.png)
 
