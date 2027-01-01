@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   windows:
-    name: Grille et hôte Win32
+    name: Compilation MSVC et tests
     runs-on: windows-2025
     timeout-minutes: 30
     defaults:
@@ -31,20 +31,54 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           rustup target add wasm32-unknown-unknown
 
-      - name: Tests Rust de la grille, du bureau et du rendu
+      - name: Tests Rust de toutes les fonctionnalités
         run: cargo test --locked --all-features
 
+      - name: Identifier les fonctionnalités de cette révision
+        id: projet
+        run: |
+          $meta = cargo metadata --format-version 1 --no-deps --locked | ConvertFrom-Json
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $cadre = $meta.packages | Where-Object name -eq 'cadre-ui'
+          if (-not $cadre) { throw 'Paquet cadre-ui introuvable' }
+          $natif = $cadre.features.PSObject.Properties.Name -contains 'hote'
+          "natif=$natif" >> $env:GITHUB_OUTPUT
+
+      - name: Compiler le bureau des révisions sans hôte Win32
+        if: steps.projet.outputs.natif == 'false'
+        run: |
+          cargo build --locked --lib --features atelier --target wasm32-unknown-unknown
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo run --locked --features atelier --example atelier > target/atelier.html
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if (-not (Select-String -Quiet -SimpleMatch 'wasm_bindgen.initSync' -Path target/atelier.html)) {
+            throw 'Module WebAssembly manquant dans le bureau'
+          }
+
+      - name: Conserver le bureau autonome
+        if: steps.projet.outputs.natif == 'false'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Cadre-UI-Atelier
+          path: target/atelier.html
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Compiler les quatre applications et leurs pages embarquées
+        id: paquets
+        if: steps.projet.outputs.natif == 'true'
         run: |
           foreach ($nom in 'grille','glpi','bibliotheque','atelier') {
             ./windows/Construire.ps1 -Exemple $nom
           }
 
       - name: Ouvrir les quatre bureaux dans WebView2 et tester le refus d'une page échangée
+        if: steps.paquets.outcome == 'success'
         run: ./windows/Tester-Hote.ps1
 
       - name: Préparer les scénarios Chromium
-        if: ${{ !cancelled() && hashFiles('target/portable/grille/bureau.html') != '' }}
+        id: navigateur
+        if: ${{ !cancelled() && steps.paquets.outcome == 'success' }}
         run: |
           $pages = @{ grille = 'Parc'; glpi = 'GLPI-Pilot'; bibliotheque = 'Bibliotheque'; atelier = 'WAPTEXT' }
           foreach ($nom in $pages.Keys) {
@@ -56,14 +90,15 @@ jobs:
           "NODE_PATH=$PWD\target\node_modules" >> $env:GITHUB_ENV
 
       - name: Grille de 10 000 postes hors ligne
-        if: ${{ !cancelled() && env.NODE_PATH != '' }}
+        if: ${{ !cancelled() && steps.navigateur.outcome == 'success' }}
         run: node tests/grille.cjs target
 
       - name: Fenêtres et préférences de GLPI Pilot, Bibliothèque et WAPTEXT
-        if: ${{ !cancelled() && env.NODE_PATH != '' }}
+        if: ${{ !cancelled() && steps.navigateur.outcome == 'success' }}
         run: node tests/bureau.cjs target
 
       - name: Conserver les exécutables et les pages testées
+        if: steps.paquets.outcome == 'success'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: Cadre-UI-Windows-x64

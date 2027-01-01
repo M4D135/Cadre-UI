@@ -1,4 +1,4 @@
-# Tester les fichiers livrables sans toucher aux profils ni au contenu des paquets.
+# Tester les fichiers livrables sans modifier le contenu des paquets.
 $ErrorActionPreference = 'Stop'
 $racine = Join-Path $PSScriptRoot '../target/portable'
 function Tester-Bureau([string] $Dossier, [int] $Attendu) {

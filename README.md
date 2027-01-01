@@ -32,3 +32,9 @@ Le [guide d’intégration](INTEGRATION.md) relie les zones de la capture aux [g
 Pour intégrer le détachement natif, consulter les [gestes et contrôles Windows](FENETRES.md).
 
 Le [bureau interactif Rust et WebAssembly](PERSONNALISATION.md) reprend le Trio et ses neuf onglets. Glissez un titre de volet, ouvrez **Répartir** ou utilisez **Affichage** pour régler les colonnes, les dimensions, le thème et sauvegarder une disposition. Le clic droit sur un onglet permet de le détacher. La démonstration est autonome et utilise uniquement des données fictives.
+
+## Compilation Windows x64
+
+[GitHub Actions](https://github.com/M4D135/Cadre-UI/actions/workflows/windows.yml) exécute les tests Rust sur Windows Server 2025 à chaque envoi, sur les demandes d’intégration vers `main` et à la demande. Pour un lancement manuel, choisir la branche dans **Run workflow**.
+
+Les fichiers produits correspondent à la révision testée. Les versions avec la fonctionnalité Cargo `hote` construisent les quatre applications MSVC, les ouvrent dans WebView2 et testent la grille et les fenêtres dans Chrome hors ligne. L’archive **Cadre-UI-Windows-x64** contient les démonstrations non signées. Extraire tous les fichiers, puis ouvrir `grille\CadreUI.exe` sur un poste équipé de WebView2. Sur les révisions antérieures à l’hôte, **Cadre-UI-Atelier** contient le bureau HTML autonome. Les archives sont disponibles sept jours après une exécution réussie.

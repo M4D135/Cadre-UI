@@ -25,6 +25,19 @@ rustup target add wasm32-unknown-unknown
 
 Les autres choix sont `bibliotheque` et `atelier`. Les fichiers se trouvent dans `target/portable/<exemple>`. La version MSVC de la liaison WebView2 utilise le chargeur statique. Le runtime de WebView2 reste requis.
 
+## Compilation et tests sur GitHub
+
+La [CI Windows x64](https://github.com/M4D135/Cadre-UI/actions/workflows/windows.yml) s’exécute après un envoi sur une branche, lors des demandes d’intégration vers `main` et sur déclenchement manuel. Elle utilise une machine Windows Server 2025 de GitHub, avec les droits de lecture du dépôt.
+
+1. Exécuter les tests Rust avec toutes les fonctionnalités et les versions du fichier `Cargo.lock`.
+2. Produire le moteur WebAssembly et les quatre exécutables x64 MSVC depuis [Construire.ps1](windows/Construire.ps1).
+3. Lancer chaque application en mode `--controle` dans WebView2. Vérifier également que l’exécutable du parc refuse la page de GLPI Pilot.
+4. Exécuter dans Chrome hors ligne les [scénarios de la grille](tests/grille.cjs) et les [scénarios du bureau](tests/bureau.cjs) sur les pages des paquets.
+
+Après réussite, télécharger l’archive **Cadre-UI-Windows-x64** en bas de l’exécution. Elle est conservée sept jours. Ce sont des démonstrations non signées. Extraire tous les fichiers, puis ouvrir `grille\CadreUI.exe` ou `glpi\CadreUI.exe`. Le moteur WebView2 doit être installé.
+
+Les tests Chrome exercent les interactions. Le contrôle dans l’hôte Win32 couvre le chargement du bureau. Les essais sur plusieurs écrans physiques restent à effectuer sur le poste cible.
+
 ## Depuis une autre application Rust
 
 ```toml
