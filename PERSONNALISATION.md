@@ -24,10 +24,10 @@ Ouvrir le fichier dans un navigateur de bureau. Une fois généré, il fonctionn
 | Glisser vers le centre d’un autre volet | Échanger les contenus des deux emplacements. |
 | Glisser vers un bord | Prévisualiser le côté et y installer la section. Échap annule. |
 | Clic droit sur le titre, ou chevron de l’onglet | Déplacer, épingler, isoler, détacher ou fermer. Désépingler avant de fermer. Le dernier onglet reste accessible. |
-| Glisser hors des volets et de la barre, ou Alt + D | Ouvrir une fenêtre indépendante. La même section reste disponible au retour. |
+| Glisser hors des volets et de la barre, ou Alt + Maj + D | Ouvrir une fenêtre indépendante. Le titre reçoit le focus à l’ouverture puis au retour. Alt + D reste disponible dans le modèle sans projection. |
 | Glisser le titre « Rattacher » vers la barre | Réinsérer à l’endroit indiqué. Un clic sur ce titre ou la fermeture de la fenêtre réinsère à sa place. |
 | Répartir ou Alt + M | Choisir le côté, réunir, répartir en deux tiers, en trio ou en quarts. |
-| Alt + M dans une fenêtre détachée | Choisir une des quatre moitiés, un des quatre coins, deux tiers ou tout l’écran disponible. Le placement dépend du navigateur et du système. |
+| Alt + M dans une fenêtre détachée | Choisir parmi les moitiés, les quarts, les tiers, les deux tiers, le centrage et le remplissage de la zone disponible. Le placement dépend du navigateur et du système. |
 | Alt + R ou Alt + Z | Rassembler les fenêtres et réunir les volets, ou annuler la dernière modification du bureau. |
 | Affichage → Menu à droite | Passer la navigation à droite ou la remettre à gauche. La largeur reste individuelle et la poignée suit le bord intérieur. |
 | Flèches sur un séparateur ou glissement | Régler les proportions horizontales et verticales, la largeur de navigation et la hauteur de l’arborescence. |

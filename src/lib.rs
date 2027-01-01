@@ -3,6 +3,7 @@
 pub use emath;
 use emath::{pos2, Rect};
 pub mod icones;
+pub mod placement;
 pub mod rendu;
 
 pub type Id = &'static str;

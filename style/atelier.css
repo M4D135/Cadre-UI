@@ -30,8 +30,8 @@ body[data-hauteur] :is(#machineTable,#depotTable) :is(td,th){height:var(--cadre-
 body.cadre-fenetre>button{max-width:calc(100% - 155px);text-wrap:nowrap;overflow:hidden}
 body.cadre-fenetre>section.dk-pane{display:block;position:relative;inset:auto;width:auto;height:auto}
 .cadre-disposition{position:absolute;top:8px;right:8px;z-index:90}
-.cadre-disposition summary{background:var(--surface);color:var(--blue);font-weight:600;cursor:pointer;padding:7px 10px;border:1px solid var(--line);border-radius:8px}
-.cadre-disposition .dk-choices{display:grid;grid-template-columns:repeat(4,1fr);position:absolute;right:0;top:calc(100% + 5px);width:min(360px,calc(100vw - 24px));padding:8px;gap:3px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 30px #10264826;max-height:calc(100vh - 60px);overflow:auto}
+.cadre-disposition summary{display:flex;align-items:center;gap:6px;background:var(--surface);color:var(--blue);font-weight:600;cursor:pointer;padding:7px 10px;border:1px solid var(--line);border-radius:8px}
+.cadre-disposition .dk-choices{display:grid;grid-template-columns:repeat(4,1fr);position:absolute;right:0;top:calc(100% + 5px);width:min(372px,calc(100vw - 24px));padding:8px;gap:3px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 30px #10264826;max-height:calc(100vh - 60px);overflow:auto}
 .cadre-disposition button.link{flex-direction:column;gap:4px;padding:6px 1px;font-size:12px}
 .cadre-disposition small{grid-column:span 2;color:var(--secondary);align-self:center}
 body[data-droite]{grid-template-columns:minmax(0,1fr) var(--side);--cadre-gauche:5px;--cadre-largeur:calc(100vw - var(--side) - 10px)}
@@ -40,3 +40,7 @@ body[data-droite]>:is(header,main,footer){grid-column:1}
 body[data-droite] [data-sep=nav]{left:calc(100vw - var(--side))}
 body[data-droite] [data-sep=arbre]{left:auto;right:0}
 body[data-droite] #deskTree[data-open]{left:auto;right:8px}
+.cadre-disposition summary svg,body.cadre-fenetre>button svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.75;flex:none}
+.cadre-disposition summary::-webkit-details-marker{display:none}
+body.cadre-fenetre>button{display:inline-flex;align-items:center;gap:6px}
+@media(max-width:370px){.cadre-disposition .dk-choices{grid-template-columns:repeat(2,1fr)}}

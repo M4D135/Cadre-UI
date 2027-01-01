@@ -39,3 +39,19 @@ La [révision de travail f349eda](https://github.com/M4D135/WAPTEXT/tree/f349eda
 Le [banc Windows](https://github.com/M4D135/WAPTEXT/actions/runs/53138442881) ajoute une instrumentation de test à la révision de travail. [Le scénario Rust](https://github.com/M4D135/WAPTEXT/blob/928ae5c176a09f90feec81e8f00c2999042be56e/Rust/src/controller/relais/portable/bureau.rs) utilise les contrôles d’accessibilité et un inventaire fictif. Il vérifie le premier plan, la sélection d’une fiche, le détachement de l’inventaire et les treize placements, puis récupère le filtre après rattachement et après fermeture système. Il actionne « Répartir » avec Invoke à la première ouverture et Expand lorsque le menu est replié.
 
 Les 39 sections ont été ouvertes séparément dans Chromium sur données fictives. Quinze peuvent cohabiter avec d’autres sections détachées. Les autres reviennent au changement de section. Le banc Windows a manipulé l’inventaire. La coexistence de plusieurs écrans physiques à différentes échelles reste à tester sur matériel.
+
+## Utiliser le calcul de placement dans un autre produit
+
+Le module Rust [placement](src/placement.rs) reçoit la zone utile de l’écran en pixels et la taille actuelle de la fenêtre. Il fournit les treize positions de WAPTEXT et la commande **Remplir** de l’atelier. L’hôte applique les dimensions minimales de ses propres vues. Un partage calcule une seule frontière pour les deux côtés, y compris si l’écran commence à une coordonnée négative.
+
+```rust
+use cadre_ui::placement::{Placement, Zone};
+let ecran = Zone { x: -1921, y: 0, largeur: 1921, hauteur: 1079 };
+let liste = Placement::DeuxTiersGauche.zone(ecran, (960, 680)).unwrap();
+let fiche = Placement::TiersDroit.zone(ecran, (960, 680)).unwrap();
+assert_eq!(liste.x + liste.largeur, fiche.x);
+```
+
+Dans l’atelier, utilisez **Alt + Maj + D** depuis un titre pour détacher, puis le même raccourci dans la fenêtre pour la rattacher. **Alt + R** rappelle toutes les fenêtres. Laissez le focus au contrôle en cours de saisie dans la console si une autre fenêtre se ferme. Le [correctif WAPTEXT](https://github.com/M4D135/WAPTEXT/commit/cab590c03adcc728a17995cc8c4ac83035a829f2) apporte cette gestion du clavier à l’application.
+
+Le navigateur peut bloquer l’ouverture, ignorer une demande de position ou appliquer ses propres dimensions. Vérifier le cadre natif du produit sur les écrans de destination.

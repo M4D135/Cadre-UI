@@ -526,7 +526,14 @@ impl Atelier {
                     self.appliquer(p)
                 }
                 "KeyZ" => self.annuler(),
-                "KeyD" => self.detacher(&self.actif.clone(), 0, 0),
+                "KeyD" if !e.repeat() && !e.ctrl_key() && !e.meta_key() && !e.is_composing() => {
+                    if doc().active_element().is_some_and(|n| {
+                        proche(&n, "input,textarea,select,[contenteditable=true]").is_some()
+                    }) {
+                        return;
+                    }
+                    self.detacher(&self.actif.clone(), 0, 0)
+                }
                 "KeyP" => self.menu("affichage", "", 320, 95),
                 _ => return,
             },
@@ -584,9 +591,15 @@ impl Atelier {
             a.retour = None;
             nettoyer()
         });
-        retour.set_text_content(Some(&format!("↙ Rattacher · {}", titre(id))));
+        let nom = format!("Rattacher · {}", titre(id));
+        def(&retour, "aria-label", &nom);
+        def(&retour, "type", "button");
+        retour.set_inner_html(&crate::icones::svg(crate::icones::REUNIR));
+        let texte = creer("span", "");
+        texte.set_text_content(Some(&nom));
+        ajouter(&retour, &texte);
         ajouter(&body, &retour);
-        fenetre::installer(&body, &w);
+        fenetre::installer(&body, &w, id);
         let pane = el(&format!("#{id}"));
         bascule(&pane, "hidden", false);
         bascule(&pane, "inert", false);
@@ -603,23 +616,44 @@ impl Atelier {
             p.disposition = 4
         }
         self.p = p;
-        self.afficher()
+        self.afficher();
+        if let Some(h) = retour.dyn_ref::<HtmlElement>() {
+            let _ = h.focus();
+        }
     }
     pub fn rattacher(&mut self, id: &str, index: Option<usize>) {
         let Some(w) = self.fenetres.remove(id) else {
             return;
         };
+        let focus_libre = doc()
+            .active_element()
+            .is_none_or(|n| n.tag_name() == "BODY" || proche(&n, "#deskTabs").is_some());
         self.retour = None;
         if let Some(v) = self.contenus.remove(id) {
             ajouter(&el("#main .content"), &v)
         }
         let _ = w.close();
-        self.actif = id.into();
+        // Réactiver le volet revenu rendrait la saisie en cours inerte.
+        if focus_libre {
+            self.actif = id.into();
+        }
         if let Some(i) = index {
             self.p.inserer(id, i);
             self.sauver(CLE);
         }
-        self.afficher()
+        self.afficher();
+        if focus_libre
+            && doc()
+                .active_element()
+                .is_none_or(|n| n.tag_name() == "BODY")
+        {
+            if let Some(h) = liste(&tab(id), "[data-tab-key]")
+                .first()
+                .and_then(|n| n.dyn_ref::<HtmlElement>())
+            {
+                let _ = h.focus();
+            }
+        }
     }
     pub fn tout_rattacher(&mut self) {
         for id in self.fenetres.keys().cloned().collect::<Vec<_>>() {
