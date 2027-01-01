@@ -315,3 +315,6 @@ impl Espace {
 
 mod tableau;
 pub use tableau::Tableau;
+#[cfg(all(feature = "atelier", target_arch = "wasm32"))]
+mod atelier;
+pub mod preferences;

@@ -18,3 +18,7 @@ cargo test --locked --all-targets
 ```
 
 Le [guide d’intégration](INTEGRATION.md) relie les zones de la capture aux [gabarits](examples/trio/), aux [styles de WAPTEXT](style/cadre.css), au [rendu Rust](src/rendu.rs) et au [moteur des gestes](src/lib.rs). L’exemple restitue la présentation avec des données fictives. Les applications raccordent leurs propres gestionnaires et vérifient les droits à chaque action.
+
+## Essayer les onglets et les fenêtres
+
+Le [bureau interactif Rust et WebAssembly](PERSONNALISATION.md) reprend le Trio et ses neuf onglets. Glissez un titre de volet, ouvrez **Répartir** ou utilisez **Affichage** pour régler les colonnes, les dimensions, le thème et sauvegarder une disposition. Le clic droit sur un onglet permet de le détacher. La démonstration est autonome et utilise uniquement des données fictives.

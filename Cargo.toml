@@ -8,10 +8,35 @@ repository = "https://github.com/M4D135/Cadre-UI"
 
 [dependencies]
 emath = "=0.31.1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
 
 [dev-dependencies]
 png = "=0.18.1"
+base64 = "0.22"
+sha2 = "0.10"
 
 [profile.dev]
 debug = 0
 incremental = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[features]
+atelier = ["dep:wasm-bindgen-cli-support"]
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+wasm-bindgen-cli-support = { version = "=0.2.130", optional = true }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen = "=0.2.130"
+web-sys = { version = "=0.3.107", features = [
+  "Window","Screen","Document","Element","Node","NodeList","HtmlElement","HtmlInputElement",
+  "KeyboardEvent","MouseEvent","Event","EventTarget","PointerEvent","CssStyleDeclaration",
+  "DomRect","Storage","DomTokenList","HtmlBodyElement","HtmlHeadElement","FocusEvent","HtmlCollection","DragEvent","DataTransfer"
+] }
+
+[[example]]
+name="atelier"
+required-features=["atelier"]

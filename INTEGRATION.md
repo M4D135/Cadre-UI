@@ -46,3 +46,7 @@ cargo run --locked --example comparer -- reference/apres-07-trio.png essai.png
 ```
 
 Le comparateur Rust décode les PNG, compare chaque pixel RVBA sans redimensionnement et renvoie le nombre de différences et le rectangle qui les contient. Le code de retour vaut 0 pour une égalité stricte, 1 si un pixel diffère et 2 si une image est illisible ou de taille incompatible. Conserver les mesures même en cas d’écart. Pour comparer une autre application, charger d’abord le jeu commun. Vérifier ensuite séparément les données, parcours, autorisations, fenêtres et états propres au produit.
+
+## Personnalisation
+
+Le [guide du bureau interactif](PERSONNALISATION.md) décrit les gestes, les raccourcis, la construction du fichier hors ligne et le parcours de contrôle. Les structures Preferences, Registre et Colonnes sont réutilisables indépendamment du navigateur. Les exemples regroupent les gabarits de WAPTEXT et les gestionnaires de démonstration. Ne branchez pas ces exemples directement sur un parc réel.

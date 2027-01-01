@@ -8,7 +8,7 @@ macro_rules! bloc {
         Fragment::gabarit(include_str!(concat!("trio/", $id, ".html")))
     };
 }
-fn main() -> Result<(), Refus> {
+pub fn document() -> Result<String, Refus> {
     let sections = [
         Section::new("Postes", "Inventaire", "Parc"),
         Section::new("Accueil", "Fiche du poste", "Parc"),
@@ -37,6 +37,10 @@ fn main() -> Result<(), Refus> {
         };
         Ok(Volet { icone, contenu })
     })?;
-    print!("{document}");
+    Ok(document)
+}
+#[allow(dead_code)]
+fn main() -> Result<(), Refus> {
+    print!("{}", document()?);
     Ok(())
 }
