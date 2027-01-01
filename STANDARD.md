@@ -1,0 +1,47 @@
+# Contrat d’interface
+
+## Une console, un état
+
+L’utilisateur arrive dans sa vue métier. La console reste reconnaissable d’une application à l’autre. On ne change pas de mode pour retrouver une fonction. Les étiquettes viennent du produit et les commandes de son registre autorisé.
+
+| Zone | Contenu attendu | Exemple de transposition |
+| --- | --- | --- |
+| Bandeau haut | Produit, recherche Ctrl + K, contexte, sélection ou lot, connexion, lecture seule et profil | Ticket, conversation ou poste actif |
+| Menus et onglets | Menus métier, affichage, outils, aide, disposition et ouverture par + | Inventaire, tickets, sources, dossier, journal |
+| Colonne gauche | Périmètre hiérarchique, compteurs, groupes repliables | Sites, entités, connecteurs |
+| Centre | Recherche locale, filtres cumulables, tri, grille dense, menu contextuel | Postes, actifs, conversations |
+| Droite | Aperçu redimensionnable, détails et actions sur la cible vérifiée | Fiche du ticket, du poste ou de la source |
+| Pied | Contexte, fraîcheur, compteurs, activité, masquage | Sélection hors filtre et état des opérations |
+
+La colonne gauche mesure 214 points au départ. En fenêtre étroite, replier le périmètre et garder son bouton accessible. Éviter les retours à la ligne lors d’une sélection. Les lignes de données font environ 30 points. Maintenir les titres et identifiants visibles. Un changement de largeur ne doit jamais provoquer de clic sur la ligne voisine.
+
+## Couleurs
+
+Les thèmes de la référence utilisent les rôles suivants. Préserver le contraste du focus et accompagner chaque état d’un texte.
+
+| Rôle | Clair | Sombre |
+| --- | --- | --- |
+| Fond | `#F5F7FB` | `#0D1626` |
+| Panneau | `#FFFFFF` | `#162338` |
+| Fond secondaire | `#F0F5FC` | `#111D31` |
+| Séparateur | `#DCE4EF` | `#30435E` |
+| Sélection | `#E6EFFF` | `#233D63` |
+| Texte | `#17263D` | `#EDF3FF` |
+| Texte secondaire | `#50647D` | `#B1C2DD` |
+| Accent | `#125CE0` | `#8EBEFF` |
+| Succès | `#007760` | `#57DFBC` |
+
+## Gestes communs visés
+
+- Les flèches, Début et Fin parcourent les onglets. Alt les déplace. Le menu contextuel permet d’épingler, de détacher et de fermer.
+- Déplacer un titre dans la barre montre le point d’insertion. Vers un bord, montrer le futur emplacement. Hors du cadre, proposer une fenêtre indépendante. Échap annule. Le titre détaché revient dans la barre à l’emplacement visé ou par **Rattacher**. Fermer une fenêtre détachée réunit son contenu.
+- **Répartir** ou Alt + M propose quatre moitiés, la pleine surface, deux tiers, un trio et quatre quarts. Alt + Z annule le placement. Alt + R réunit. L’unique premier clic sur un volet inactif l’active sans exécuter d’action métier.
+- Ctrl ou Commande ajoute ou retire une ligne. Maj sélectionne la plage dans l’ordre visible. Conserver les clés stables, annoncer la sélection masquée et bloquer les opérations ambiguës. Double clic pour la fiche, clic droit pour les commandes, Échap pour fermer.
+- Les fenêtres partagent la session, la révision, les filtres et les brouillons. La disposition ne transmet aucune requête métier. Une confirmation reste unique. Les sections sensibles restent seules et les droits sont relus à chaque appel. Fermer les projections dès le masquage ou la révocation. Aucune saisie, identité ou donnée métier dans les traces techniques.
+- Les clics, les commandes du terminal et les appels typés utilisent les mêmes gestionnaires Rust, contrôles et reçus du produit. Le composant visuel ne donne aucun droit.
+
+## Contrôle de conformité
+
+Tester 0, 1, 100, 2 844 et 10 000 lignes fictives, tri, recherche, dernière ligne, sélection partielle, état vide, erreur, réponse tardive, déconnexion, donnée périmée, profil restreint, masquage et confirmation ouverte. Répéter 30 cycles de répartition et de fusion. Vérifier la révision, les clés de sélection et les appels à chaque cycle. Contrôler les fenêtres sur deux écrans physiques, avec le clavier seul et un lecteur d’écran.
+
+Comparer les vues en clair et sombre à 1 920 × 1 080, 1 366 × 768, 1 280 × 1 024, 900 × 615 et 780 × 510 avec échelles 100, 125 et 150 %. Pour une comparaison pixel par pixel, figer aussi les données, l’heure, les polices et le moteur de rendu. Distinguer les contrôles du modèle, l’image du composant et les essais sur système réel. Ne pas compter une interaction non testée comme une réussite.
