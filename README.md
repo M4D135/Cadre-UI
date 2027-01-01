@@ -1,18 +1,9 @@
 # Cadre UI
 
-Standard d’interface des applications de bureau. WAPTEXT sert de référence visuelle. Chaque produit conserve ses fonctions, ses termes et ses droits.
+**La référence graphique est cet inventaire WAPTEXT à 1 360 × 910 pixels.** Il montre un parc fictif de 2 000 postes, dont 65 filtrés et cochés. Les trois premières vues du jeu initial sont retirées du standard.
 
-![Inventaire, fiche et catalogue sur données fictives](reference/apres-07-trio.png)
+![Référence principale du bureau](reference/00-inventaire-1360x910.png)
 
-## Références à suivre
+Conserver le bandeau de contexte, les menus et les onglets sur deux lignes distinctes, l’arborescence latérale de 214 px, les filtres par état, la sélection multiple, les commandes contextuelles, les icônes et les deux lignes d’état. La première ligne de données commence à 452 px du haut dans cet état. Pas d’aperçu à droite tant qu’il n’est pas demandé.
 
-La [fiche d’intégration](STANDARD.md) décrit les zones, les gestes et les essais à reproduire. Les douze rendus de référence proviennent de la console WAPTEXT dans Chromium sur un parc de 2 844 postes fictifs, révision de travail `67cd90e23247485b0daeb840901e5ce6bbfb5a7c`. Les horaires visibles sont ceux de la simulation. Les captures n’établissent pas le comportement de la fenêtre native.
-
-| Parcours | Références |
-| --- | --- |
-| Inventaire | [Sélection et aperçu](reference/apres-01-inventaire.png) · [Menu contextuel](reference/apres-02-menu.png) · [Fiche](reference/apres-03-fiche.png) |
-| Exploitation | [Catalogue](reference/apres-04-depot.png) · [Suivi](reference/apres-05-suivi.png) |
-| Bureau | [Menu de placement](reference/apres-06-repartir.png) · [Trio](reference/apres-07-trio.png) · [Deux tiers](reference/apres-08-duo.png) |
-| Dimensions et thèmes | [1 366 × 768](reference/apres-1366x768-100.png) · [1 280 × 1 024 à 125 %](reference/apres-1280x1024-125.png) · [900 × 615 à 150 %](reference/apres-900x615-150.png) · [780 × 510](reference/apres-780x510-100.png) |
-
-Les [empreintes SHA-256](reference/SHA256.txt) identifient le jeu de référence. Une modification visuelle demande une comparaison à taille, thème et échelle identiques. Une vue différente doit rester signalée.
+Le [contrat des gestes](STANDARD.md) décrit les navigations et contrôles à reproduire. La structure et les proportions de l’image ci-dessus priment pour l’inventaire. Les [autres états du bureau](reference/) servent uniquement à documenter le placement et le comportement dans les fenêtres de tailles différentes. Les empreintes du jeu de référence sont dans [SHA256.txt](reference/SHA256.txt).
