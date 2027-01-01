@@ -1,5 +1,6 @@
 //! Trois vues reliées par une sélection en mémoire. Aucun script par produit.
-use super::{document, texte, Fragment, Refus, Section};
+use super::{document, grille, texte, Fragment, Refus, Section};
+use crate::grille::{Colonne, Ligne};
 use std::fmt::Write as _;
 
 /// Exemple de consultation locale. Toutes les valeurs, clés comprises, sont du texte.
@@ -21,16 +22,21 @@ pub fn collection(
     vues: &[Section; 3],
     dossiers: &[Dossier<'_>],
 ) -> Result<String, Refus> {
-    let mut liste = String::from(
-        r#"<div class="filtre"><input type="search" data-filtre aria-label="Filtrer la liste" placeholder="Rechercher dans la liste…"><output aria-live="polite">"#,
-    );
-    write!(
-        liste,
-        "{} / {}</output></div>",
-        dossiers.len(),
-        dossiers.len()
-    )
-    .unwrap();
+    let mut colonnes = vec![
+        Colonne::texte("ref", "Référence"),
+        Colonne::texte("titre", "Intitulé"),
+        Colonne::texte("etat", "État"),
+    ];
+    let mut champs = Vec::new();
+    for d in dossiers {
+        for &(nom, _) in d.champs {
+            if !champs.contains(&nom) {
+                colonnes.push(Colonne::texte(&format!("champ-{}", champs.len()), nom));
+                champs.push(nom);
+            }
+        }
+    }
+    let mut lignes = Vec::with_capacity(dossiers.len());
     let retour = format!(
         r#"<button class="retour" data-go="{}">← Retour à la liste</button>"#,
         texte(vues[0].id)
@@ -47,14 +53,20 @@ pub fn collection(
         let etat = texte(d.etat);
         let selection = i == 0;
         let masque = if selection { "" } else { " hidden" };
-        let champs = d
-            .champs
-            .iter()
-            .take(2)
-            .map(|(_, v)| texte(v))
-            .collect::<Vec<_>>()
-            .join(" · ");
-        write!(liste,r#"<button class="ligne" data-ligne="{i}" aria-pressed="{selection}"><span class="code">{id}</span><span><b>{titre}</b><small>{champs}</small></span><span class="etat">{etat}</span></button>"#).unwrap();
+        let mut cellules = vec![d.cle.into(), d.titre.into(), d.etat.into()];
+        cellules.extend(champs.iter().map(|k| {
+            d.champs
+                .iter()
+                .find(|(nom, _)| nom == k)
+                .map_or("", |(_, v)| *v)
+                .to_owned()
+        }));
+        // La collection embarquée est immuable. Le numéro identifie la fiche
+        // dans cette session et ne dépend jamais du rang après tri ou filtrage.
+        lignes.push(Ligne {
+            id: i as u64,
+            cellules,
+        });
         write!(fiche,r#"<article data-fiche="{i}"{masque}><div class="meta"><span class="code">{id}</span><span class="etat">{etat}</span></div><h2>{titre}</h2><p>{}</p><dl>"#,texte(d.resume)).unwrap();
         for (k, v) in d.champs {
             write!(
@@ -84,11 +96,7 @@ pub fn collection(
         }
         suivi += "</article>";
     }
-    liste += if dossiers.is_empty() {
-        "<p data-vide>La liste est vide.</p>"
-    } else {
-        "<p data-vide hidden>Aucun résultat pour ce filtre.</p>"
-    };
+    let liste = grille("collection", vues[0].titre, &colonnes, &lignes)?.0;
     if dossiers.is_empty() {
         fiche += "<p>Aucune sélection.</p>";
         suivi += "<p>Aucune sélection.</p>";

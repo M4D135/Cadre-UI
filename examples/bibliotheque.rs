@@ -1,6 +1,7 @@
 //! Second produit utilisant le même bureau et le même composant de consultation.
+mod commun;
 use cadre_ui::{
-    bureau::{collection, interactif, Dossier},
+    bureau::{collection, Dossier},
     Section,
 };
 fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -69,9 +70,5 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .collect();
     let page = collection("bibliotheque", "Bibliothèque", &sections, &lignes)
         .map_err(|_| "Configuration du catalogue incorrecte")?;
-    print!(
-        "{}",
-        interactif(&page, "target/wasm32-unknown-unknown/debug/cadre_ui.wasm")?
-    );
-    Ok(())
+    commun::exporter(&page)
 }

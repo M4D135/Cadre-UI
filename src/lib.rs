@@ -375,4 +375,8 @@ pub use tableau::Tableau;
 #[cfg(all(feature = "atelier", target_arch = "wasm32"))]
 mod atelier;
 pub mod bureau;
+pub mod grille;
 pub mod preferences;
+
+#[cfg(all(windows, feature = "hote"))]
+pub mod hote;

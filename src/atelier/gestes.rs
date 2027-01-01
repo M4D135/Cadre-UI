@@ -87,6 +87,9 @@ impl Atelier {
         if e.button() != 0 {
             return;
         }
+        if proche(&n, "input,textarea,select").is_some() {
+            return;
+        }
         let objet = if let Some(c) = proche(&n, "[data-tab-key]") {
             Cible::Tab(attr(&c, "data-tab-key"), proche(&c, "#deskStage").is_some())
         } else if let Some(c) = proche(&n, "[data-sep]") {
@@ -409,7 +412,7 @@ impl Atelier {
             && !e.alt_key()
             && !e.is_composing()
             && e.code() == "KeyK"
-            && el("body").has_attribute("data-collection")
+            && !self.grilles.is_empty()
         {
             e.prevent_default();
             menus::fermer();
@@ -636,7 +639,16 @@ impl Atelier {
         let k = id.to_owned();
         ecouter(&retour, "click", move |a, _| a.rattacher(&k, None));
         let k = id.to_owned();
+        let retour_natif = id.to_owned();
+        ecouter(&w, "cadre-rattacher", move |a, _| {
+            a.rattacher(&retour_natif, None)
+        });
         ecouter(&w, "pagehide", move |a, _| a.rattacher(&k, None));
+        ecouter(&w, "resize", |a, _| {
+            for g in &mut a.grilles {
+                g.afficher(&a.p)
+            }
+        });
         self.fenetres.insert(id.to_owned(), w);
         bascule(&tab(id), "hidden", true);
         self.afficher();

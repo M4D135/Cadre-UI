@@ -7,9 +7,9 @@ use std::cell::RefCell;
 use std::collections::BTreeMap;
 use wasm_bindgen::{prelude::*, JsCast};
 use web_sys::{Document, Element as El, Event, HtmlElement, KeyboardEvent, MouseEvent, Window};
-mod collection;
 mod fenetre;
 mod gestes;
+mod grille;
 mod menus;
 
 thread_local! {static APP:RefCell<Option<Atelier>>=const{RefCell::new(None)};}
@@ -134,6 +134,7 @@ fn ecouter(d: &web_sys::EventTarget, n: &str, f: impl Fn(&mut Atelier, Event) + 
     let _ = cb.into_js_value();
 }
 struct Atelier {
+    grilles: Vec<grille::Vue>,
     stockage: String,
     origine: Preferences,
     r: Registre,
@@ -211,6 +212,7 @@ impl Atelier {
             .cloned()
             .unwrap();
         Self {
+            grilles: grille::charger(),
             stockage,
             origine,
             r,
@@ -503,8 +505,8 @@ impl Atelier {
             self.actif = ids[0].clone()
         }
         let mut disp = Disposition::MENU[self.p.disposition as usize].0;
-        let etroit = b.has_attribute("data-collection")
-            && (main.width() < 860. || main.bottom() - haut < 440.);
+        let etroit =
+            !self.grilles.is_empty() && (main.width() < 860. || main.bottom() - haut < 440.);
         if etroit || ids.len() < disp.nombre() || main.width() < 680. || main.bottom() - haut < 260.
         {
             disp = Disposition::Seule
@@ -644,6 +646,9 @@ impl Atelier {
             sep("y", start, y, 1. - start, 0.)
         }
         raccourcis();
+        for g in &mut self.grilles {
+            g.afficher(&self.p)
+        }
     }
 }
 #[wasm_bindgen(start)]
@@ -660,6 +665,6 @@ fn initialiser() {
         }
     }
     APP.with(|app| *app.borrow_mut() = Some(a));
-    collection::installer();
+
     gestes::installer()
 }

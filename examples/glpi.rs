@@ -1,6 +1,7 @@
 //! Tickets fictifs. Aucun accès à une instance GLPI.
+mod commun;
 use cadre_ui::{
-    bureau::{collection, interactif, Dossier},
+    bureau::{collection, Dossier},
     Section,
 };
 
@@ -151,9 +152,5 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .collect();
     let page = collection("glpi-pilot", "GLPI Pilot", &sections, &lignes)
         .map_err(|_| "Configuration GLPI incorrecte")?;
-    print!(
-        "{}",
-        interactif(&page, "target/wasm32-unknown-unknown/debug/cadre_ui.wasm")?
-    );
-    Ok(())
+    commun::exporter(&page)
 }

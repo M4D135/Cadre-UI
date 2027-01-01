@@ -81,8 +81,13 @@ async function commun(browser, nom, produit, vues) {
   assert.deepEqual(await plan(p),[vues[0]]);
   await p.keyboard.press("Alt+m");await commande(p,"plan-6");
   assert.deepEqual(await plan(p),vues);
+  // Même événement que l'hôte Win32 sur WM_CLOSE.
+  const native=await sortir(p,vues[1]);
+  await native.evaluate(()=>window.dispatchEvent(new Event("cadre-rattacher"))).catch(e=>{if(!native.isClosed())throw e;});
+  if(!native.isClosed())await native.waitForEvent("close");
+  assert.deepEqual(await ordre(p),depart);
   await p.context().close();
-  console.log(nom,"— dimensions, activation, 30 cycles, ordre, 2 fenêtres, rechargement");
+  console.log(nom,"— retour demandé par l’hôte, dimensions, activation, 30 cycles, ordre, 2 fenêtres, rechargement");
 }
 async function collection(browser,nom,produit,vues){
   const p=await ouvrir(browser,nom);

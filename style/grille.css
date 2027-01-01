@@ -1,0 +1,47 @@
+/* Le défilement garde le même pas que la tranche affichée par le moteur. */
+.cg { display:flex; flex-direction:column; height:100%; min-height:0; --pas:34px; font-size:13px }
+.cg-barre,.cg-outils,.cg-bilan { display:flex; gap:6px; align-items:center; padding:8px 10px; flex:none }
+.cg-barre { border-bottom:1px solid var(--line); flex-wrap:wrap }
+.cg input[type=search] { background:var(--wx-bg); border:1px solid var(--line); min-width:0; padding:7px 10px }
+.cg [data-filtre] { flex:1 1 124px }
+.cg-barre button,.cg-outils button { border:1px solid var(--line); white-space:nowrap; padding:6px 9px; font-size:12px; font-weight:550 }
+.cg-barre [aria-pressed=true] { border-color:var(--blue); background:var(--selection); color:var(--blue) }
+.cg-outils { border-top:1px solid var(--line); font-size:12px; flex-wrap:wrap; padding-block:6px }
+.cg-outils output { flex:1; white-space:nowrap; color:var(--secondary); font-variant-numeric:tabular-nums }
+.cg-zone { flex:1; overflow:auto; position:relative; isolation:isolate; overflow-anchor:none; scrollbar-gutter:stable }
+.cg-zone:focus-visible { outline:2px solid var(--blue); outline-offset:-2px }
+.cg table { table-layout:fixed; border-collapse:separate; border-spacing:0; min-width:100%; width:100%; font-size:13px }
+.cg thead { position:sticky; top:0; z-index:2; background:var(--wx-bg) }
+.cg table th { position:relative; padding:0; border-right:1px solid var(--line); border-bottom:1px solid var(--line); text-align:left }
+.cg th [data-tri] { display:block; font-size:12px; font-weight:650; color:var(--secondary); width:100%; padding:8px 9px; white-space:nowrap; text-overflow:ellipsis; overflow:hidden; border-radius:0 }
+.cg th[aria-sort] [data-tri] { color:var(--blue) }
+.cg th[aria-sort=ascending] [data-tri]::after { content:' ↑' }
+.cg th[aria-sort=descending] [data-tri]::after { content:' ↓' }
+.cg th .tw-grip { position:absolute; top:0; right:0; height:100%; width:6px; cursor:col-resize; touch-action:none }
+.cg th .tw-grip:hover { background:var(--blue) }
+.cg th input[type=search] { display:none; margin:0 6px 6px; width:calc(100% - 12px); padding:4px 5px; background:var(--surface) }
+.cg[data-filtres] th input[type=search] { display:block }
+.cg tbody tr[data-ligne] { cursor:pointer; background:var(--surface) }
+.cg tbody tr[data-ligne]:hover { background:color-mix(in srgb,var(--selection) 65%,var(--surface)) }
+.cg tbody tr[aria-current=true] { background:var(--selection) }
+.cg tr[aria-current=true] td:first-child { box-shadow:inset 3px 0 var(--blue) }
+.cg td { background:inherit; padding:0; border:0 }
+.cg td>div { display:flex; align-items:center; gap:7px; height:var(--pas); padding:0 9px; border-bottom:1px solid var(--line) }
+.cg td span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.cg td:first-child,.cg th:first-child { position:sticky; left:0; z-index:1; box-shadow:inset -1px 0 var(--line) }
+.cg th:first-child { background:var(--wx-bg) }
+.cg td:first-child span { color:var(--blue); font:600 12px/1.4 ui-monospace,Consolas,monospace }
+.cg td [data-cocher] { flex:none; margin:0; cursor:pointer; accent-color:var(--blue); width:14px; height:14px }
+.cg td .etat { padding:2px 8px; font-size:11px }
+.cg [data-vide] { color:var(--secondary); padding:10px 16px }
+.cg-bilan { border-bottom:1px solid var(--line); justify-content:space-between; color:var(--secondary); font-size:12px }
+.cg-bilan strong { color:var(--blue) }
+.cg-detail dl { display:grid; grid-template-columns:repeat(auto-fit,minmax(114px,1fr)); gap:12px }
+.cg-lot { padding:14px 18px }
+.cg-lot h2 { font-size:17px; margin:4px 0 }
+.cg-lot p { color:var(--secondary); font-size:13px; margin:8px 0 }
+.cg-lot ul { display:flex; gap:6px; flex-wrap:wrap; margin:12px 0; padding:0 }
+.cg-lot li { border:1px solid var(--line); border-radius:6px; background:var(--wx-bg); color:var(--blue); font-size:12px; display:block; padding:4px 8px }
+.cg-lot li::before { display:none }
+.cg-lot li[data-masque] { color:var(--secondary); border-style:dashed }
+@media(forced-colors:active){ .cg tr[aria-current=true] { outline:2px solid Highlight; outline-offset:-2px } }

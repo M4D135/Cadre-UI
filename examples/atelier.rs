@@ -1,4 +1,5 @@
 //! Adaptation du relevé WAPTEXT aux rôles du bureau commun.
+mod commun;
 mod trio;
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut vues = String::new();
@@ -54,9 +55,5 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         "data-tab-id=\"Postes\"",
         r#"data-tab-id="Postes" data-titre="Postes""#,
     );
-    print!(
-        "{}",
-        cadre_ui::bureau::interactif(&page, "target/wasm32-unknown-unknown/debug/cadre_ui.wasm")?
-    );
-    Ok(())
+    commun::exporter(&page)
 }

@@ -3,13 +3,15 @@ use crate::{icones, rendu::Fragment, Espace, Refus, Section};
 use std::fmt::Write as _;
 
 mod collection;
+mod grille;
 pub use collection::{collection, Dossier};
+pub use grille::{fiche_grille, grille, lot_grille};
 
 fn texte(x: &str) -> String {
     Fragment::texte(x).html().to_owned()
 }
 
-fn valide(x: &str) -> bool {
+pub(crate) fn valide(x: &str) -> bool {
     !x.is_empty()
         && x.len() <= 80
         && x.bytes()
@@ -83,6 +85,7 @@ pub fn document(
     let titre = texte(vues[0].titre);
     let section = texte(vues[0].menu);
     let style = include_str!("../style/bureau.css");
+    let grille = include_str!("../style/grille.css");
     let volets = include_str!("../style/volets.css");
     let repartir = icones::svg(icones::REPARTIR);
     Ok(format!(
@@ -90,7 +93,8 @@ pub fn document(
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'none'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>{nom}</title><style>{style}
-{volets}</style></head>
+{volets}
+{grille}</style></head>
 <body data-bureau data-produit="{cle}">
 <a id="wxSkip" href="#title">Aller au contenu</a>
 <aside id="navigation"><div class="marque"><i></i><b>{nom}</b></div><div id="deskTree"><strong>Espace de travail</strong><span>{} {unite}</span></div><nav id="nav" aria-label="Navigation">{navigation}</nav></aside>

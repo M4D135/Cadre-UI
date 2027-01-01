@@ -2,6 +2,8 @@
 
 Cadre UI est le socle commun de nos interfaces Windows. La bibliothèque Rust gère les onglets, les volets, le placement, la sélection et les préférences. Chaque application crée ses fenêtres natives et garde la maîtrise de sa session, de ses données, de ses droits et de ses commandes.
 
+La [grille de données](GRILLE.md) relie les colonnes déclarées par le produit à une fiche et à un lot de travail. [Parc](examples/grille.rs) la démontre avec 10 000 postes fictifs. L’[hôte Windows](WINDOWS.md) ouvre le bureau dans une fenêtre Win32 avec WebView2.
+
 **Pour un nouveau produit**, commencer par le [bureau commun](BUREAU.md). Les exemples [GLPI Pilot](examples/glpi.rs) et [Bibliothèque](examples/bibliotheque.rs) fournissent les sections et des données fictives. Cadre UI construit le reste de l’interface et utilise le même moteur de fenêtres que [l’atelier WAPTEXT](examples/atelier.rs).
 
 **Le Trio de WAPTEXT fixe la disposition.** La finition visuelle commune s’inspire de [GLPI Pilot `94cef062`](https://github.com/M4D135/GLPI-Pilot/commit/94cef062a299933fcb60ab0faf2906655c41c044). Chaque application garde ses fonctions et sa terminologie. Voir le [guide d’intégration](INTEGRATION.md#glpi-pilot-waptext-et-relais).

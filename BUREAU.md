@@ -1,5 +1,7 @@
 # Un bureau commun pour les applications Windows
 
+Le [banc de 10 000 postes](GRILLE.md) complète les trois exemples métier.
+
 Le produit déclare ses sections autorisées et fournit leur contenu. Cadre UI construit la navigation, les menus, les onglets et les volets. Il gère le clavier, les déplacements, les fenêtres du navigateur et les préférences locales. Le produit garde les droits, la session et toutes ses commandes métier.
 
 | Exemple | Colonne gauche | En haut à droite | En bas à droite |
@@ -60,7 +62,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 ```
 
-Pour une liste, une fiche et un historique synchronisés, remplacer le rappel de contenu par `bureau::collection` et fournir des `Dossier` comme dans [Bibliothèque](examples/bibliotheque.rs). Les deux exemples utilisent la même [vue](src/bureau/collection.rs) et les mêmes [interactions](src/atelier/collection.rs). Leur code produit ne contient aucun HTML, CSS ou JavaScript.
+Pour une liste, une fiche et un historique synchronisés, remplacer le rappel de contenu par `bureau::collection` et fournir des `Dossier` comme dans [Bibliothèque](examples/bibliotheque.rs). Les deux exemples utilisent la même [vue](src/bureau/collection.rs) et les mêmes [interactions](src/atelier/grille.rs). Leur code produit ne contient aucun HTML, CSS ou JavaScript.
 
 ## Règles d’intégration
 
@@ -83,4 +85,4 @@ node tests/bureau.cjs .
 
 Pour le dernier contrôle, régénérer les trois fichiers HTML, rendre le module Node `playwright-core` disponible et définir `CHROME` avec le chemin du navigateur Chromium à tester. Ce contrôle utilise des fichiers locaux en mode hors ligne. Il couvre notamment cinq tailles, trente cycles par produit, le retour de deux fenêtres, la réouverture du Trio et les préférences.
 
-Cette première intégration fournit une interface de consultation hors ligne. Un déploiement Windows doit encore raccorder l’hôte natif, les événements métier, les droits et la révocation de session. Valider sur Windows les fenêtres réelles, les changements d’écran, la mise à l’échelle et le lecteur d’écran avant généralisation. La collection de démonstration charge toutes les lignes en mémoire. Pour des volumes importants, prévoir une grille virtualisée ou paginée.
+L’[hôte Win32](WINDOWS.md) fournit la consultation hors ligne. Chaque application raccorde ses événements métier, ses droits et la révocation de session. Valider sur Windows les fenêtres réelles, les changements d’écran, la mise à l’échelle et le lecteur d’écran avant généralisation. La [grille](GRILLE.md) virtualise les lignes affichées. Les enregistrements restent en mémoire et la collection prépare aussi toutes les fiches et les historiques. Pour de très grandes sources, paginer en amont.

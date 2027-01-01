@@ -11,6 +11,11 @@ pub struct Tableau {
     pub apercu: bool,
 }
 impl Tableau {
+    pub(crate) fn retenir(&mut self, existe: impl Fn(u64) -> bool) {
+        self.ancre = self.ancre.filter(|id| existe(*id));
+        self.courant = self.courant.filter(|id| existe(*id));
+        self.coches.retain(|id| existe(*id));
+    }
     pub fn choisir(&mut self, ordre: &[u64], id: u64, ajout: bool, plage: bool) {
         let Some(i) = ordre.iter().position(|v| *v == id) else {
             return;

@@ -1,6 +1,6 @@
 # Intégrer Cadre UI
 
-Pour une nouvelle interface, suivre le [guide du bureau commun](BUREAU.md). Les menus, la barre d’onglets et la navigation sont produits à partir de la liste des sections. Pour reprendre à l’identique le relevé WAPTEXT, utiliser le parcours ci-dessous.
+Pour une nouvelle interface, suivre le [guide du bureau commun](BUREAU.md), le [guide de la grille](GRILLE.md) et la [construction de l’hôte Windows](WINDOWS.md). Les menus, la barre d’onglets et la navigation sont produits à partir de la liste des sections. Pour reprendre à l’identique le relevé WAPTEXT, utiliser le parcours ci-dessous.
 
 ## Reprendre l’interface WAPTEXT
 
